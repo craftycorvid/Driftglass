@@ -45,11 +45,13 @@ struct TrackList: View {
 	}
 	
 	var body: some View {
-		LazyVStack {
+		LazyVStack(spacing: 0) {
 			ForEach(Array(items.enumerated()), id: \.offset) { index, item in
 				switch item {
 				case .track(let track):
-					TrackRow(track: track, showCover: showCover, showArtist: showArtist, showAlbum: showAlbum, trackNumber: showAlbumTrackNumber ? nil : index, session: session)
+					TrackRow(track: track, showCover: showCover, showArtist: showArtist, showAlbum: showAlbum, trackNumber: showAlbumTrackNumber ? nil : index, session: session) {
+						TrackContextMenu(track: track, indexInPlaylist: playlist != nil ? index : nil, playlist: playlist, session: session, player: player)
+					}
 					.contentShape(.rect)
 					.onTapGesture(count: 2) {
 						play(track, at: index)
@@ -61,7 +63,9 @@ struct TrackList: View {
 						TrackContextMenu(track: track, indexInPlaylist: playlist != nil ? index : nil, playlist: playlist, session: session, player: player)
 					}
 				case .video(let video):
-					VideoRow(video: video, showArtist: showArtist, showAlbum: showAlbum, session: session)
+					VideoRow(video: video, showArtist: showArtist, showAlbum: showAlbum, session: session) {
+						VideoContextMenu(video: video, indexInPlaylist: playlist != nil ? index : nil, playlist: playlist, session: session, player: player)
+					}
 					.contentShape(.rect)
 					.onTapGesture(count: 2) {
 						play(video)
@@ -73,10 +77,10 @@ struct TrackList: View {
 						VideoContextMenu(video: video, indexInPlaylist: playlist != nil ? index : nil, playlist: playlist, session: session, player: player)
 					}
 				}
-				Divider()
 			}
 		}
-		.padding(.horizontal)
+		// The rows have padding of their own for the highlight on hover
+		.padding(.horizontal, PAGEPADDING - TRACKROWPADDING)
 	}
 	
 	/// - Parameter index: The position among the items, videos included
@@ -98,138 +102,140 @@ struct TrackList: View {
 	}
 }
 
-/// Column widths, as fractions of the row
-private struct ColumnWidths {
-	let title: CGFloat
-	let artist: CGFloat
-	let album: CGFloat
+private let TRACKROWPADDING: CGFloat = 8
+/// Enough for all buttons of a track, so videos with fewer of them line up
+#if canImport(AppKit)
+private let ACCESSORIESWIDTH: CGFloat = 62
+#else
+private let ACCESSORIESWIDTH: CGFloat = 30
+#endif
+
+/// The columns share the width equally, next to buttons with a fixed one, so they line up across rows
+private struct TrackRowLayout<Title: View, Accessories: View, Menu: View>: View {
+	let artist: String?
+	let album: String?
+	let duration: Int
+	let isOffline: Bool
+	@ViewBuilder let title: Title
+	@ViewBuilder let accessories: Accessories
+	@ViewBuilder let menu: Menu
 	
-	init(showArtist: Bool, showAlbum: Bool) {
-		if showArtist && showAlbum { // Both
-			(title, artist, album) = (0.28, 0.28, 0.28)
-		} else if showArtist != showAlbum { // One
-			(title, artist, album) = (0.40, 0.40, 0.40)
-		} else { // None
-			(title, artist, album) = (0.66, 0.0, 0.0)
+	@State private var isHovered = false
+	
+	var body: some View {
+		HStack(spacing: 10) {
+			// The other columns give way first if there's little space
+			title
+				.frame(minWidth: 170, maxWidth: .infinity, alignment: .leading)
+			if let artist {
+				Text(artist)
+					.foregroundStyle(.secondary)
+					.frame(maxWidth: .infinity, alignment: .leading)
+					.help(artist)
+			}
+			if let album {
+				Text(album)
+					.foregroundStyle(.secondary)
+					.frame(maxWidth: .infinity, alignment: .leading)
+					.help(album)
+			}
+			HStack(spacing: 2) {
+				Image(systemName: "arrow.down.circle.fill")
+					.secondaryIconColor()
+					.accessibilityLabel("Available Offline")
+					.opacity(isOffline ? 1 : 0)
+					.accessibilityHidden(!isOffline)
+				Text(secondsToHoursMinutesSecondsString(seconds: duration))
+					.font(.callout.monospacedDigit())
+					.foregroundStyle(.secondary)
+					.frame(minWidth: 50, alignment: .trailing)
+					.padding(.trailing, 6)
+				HStack(spacing: 2) {
+					accessories
+				}
+				.frame(width: ACCESSORIESWIDTH, alignment: .trailing)
+				MoreMenu {
+					menu
+				}
+			}
+			.fixedSize()
+		}
+		.lineLimit(1)
+		.padding(.horizontal, TRACKROWPADDING)
+		.frame(height: 48)
+		.background(.primary.opacity(isHovered ? 0.07 : 0), in: .rect(cornerRadius: 10))
+		.onHover { hovering in
+			isHovered = hovering
 		}
 	}
 }
 
 /// A video among the tracks of a playlist
-private struct VideoRow: View {
+private struct VideoRow<Menu: View>: View {
 	let video: Video
 	let showArtist: Bool
 	let showAlbum: Bool
 	let session: Session
+	@ViewBuilder let menu: Menu
 	
-	@Environment(ViewState.self) private var viewState
 	@Environment(Offline.self) private var offline
 	@Environment(FavoritesState.self) private var favoritesState
 	
-	private var widths: ColumnWidths {
-		ColumnWidths(showArtist: showArtist, showAlbum: showAlbum)
-	}
-	
 	var body: some View {
-		GeometryReader { metrics in
-			HStack {
-				HStack {
-					HStack {
-						if let imageUrl = video.imageUrl(session: session, resolution: 160) {
-							AsyncImage(url: imageUrl)
-							.aspectRatio(contentMode: .fill)
-							.frame(width: 30, height: 30)
-							.clipped()
-							.cornerRadius(CORNERRADIUS)
-							.accessibilityHidden(true)
-						} else {
-							Rectangle()
-								.fill(.black)
-								.frame(width: 30, height: 30)
-								.cornerRadius(CORNERRADIUS)
-						}
-						HStack(spacing: 4) {
-							Text(video.title)
-							Image(systemName: "play.rectangle")
-								.secondaryIconColor()
-								.accessibilityLabel("Video")
-								.help("Video")
-								.layoutPriority(1)
-							if video.explicit {
-								Text("􀂝")
-									.foregroundStyle(.secondary)
-									.layoutPriority(1)
-							}
-						}
-						Spacer(minLength: 5)
-					}
-					.frame(width: metrics.size.width * widths.title)
-					.help("\(video.title) – \(video.artists.formArtistString())")
-					if showArtist {
-						HStack {
-							Text(video.artists.formArtistString())
-							Spacer(minLength: 5)
-						}
-						.frame(width: metrics.size.width * widths.artist)
-						.help(video.artists.formArtistString())
-					}
-					if showAlbum {
-						Spacer(minLength: 0)
-							.frame(width: metrics.size.width * widths.album)
-					}
-				}
-				Group {
-					Text(secondsToHoursMinutesSecondsString(seconds: video.duration))
-					Spacer()
-					if offline.isVideoOffline(video: video) {
-						Image(systemName: "arrow.down.circle.fill")
+		TrackRowLayout(
+			artist: showArtist ? video.artists.formArtistString() : nil,
+			// Keeps the columns in line with those of the tracks
+			album: showAlbum ? "" : nil,
+			duration: video.duration,
+			isOffline: offline.isVideoOffline(video: video)
+		) {
+			HStack(spacing: 10) {
+				CoverThumbnail(url: video.imageUrl(session: session, resolution: 160), size: 36)
+				HStack(spacing: 4) {
+					Text(video.title)
+					Image(systemName: "play.rectangle")
+						.secondaryIconColor()
+						.accessibilityLabel("Video")
+						.help("Video")
+						.layoutPriority(1)
+					if video.explicit {
+						Image(systemName: "e.square")
 							.secondaryIconColor()
+							.layoutPriority(1)
 					}
-					Button {
-						Task {
-							if favoritesState.contains(video: video) {
-								logger.debug("Remove video from Favorites")
-								if await favoritesState.removeVideo(videoId: video.id) {
-									viewState.refreshCurrentView()
-								}
-							} else {
-								logger.debug("Add video to Favorites")
-								await favoritesState.addVideo(videoId: video.id)
-							}
-						}
-					} label: {
-						Image(systemName: favoritesState.contains(video: video) ? "heart.fill" : "heart")
-							.accessibilityLabel("Favorite")
-							.accessibilityAddTraits(favoritesState.contains(video: video) ? .isSelected : [])
-					}
-					.buttonStyle(.plain)
 				}
 			}
-			.foregroundStyle(video.streamReady ? .primary : .secondary)
+			.help("\(video.title) – \(video.artists.formArtistString())")
+		} accessories: {
+			FavoriteButton(isFavorite: favoritesState.contains(video: video)) {
+				await favoritesState.addVideo(videoId: video.id)
+			} remove: {
+				await favoritesState.removeVideo(videoId: video.id)
+			}
+			.buttonStyle(.icon())
+		} menu: {
+			menu
 		}
-		.lineLimit(1)
-		.frame(height: 30)
+		.foregroundStyle(video.streamReady ? .primary : .secondary)
 	}
 }
 
-private struct TrackRow: View {
+private struct TrackRow<Menu: View>: View {
 	let track: Track
 	let showCover: Bool
 	let showArtist: Bool
 	let showAlbum: Bool
 	let trackNumber: Int?
 	let session: Session
-	
-	private let widths: ColumnWidths
+	let menu: Menu
 	
 	@Environment(ViewState.self) private var viewState
 	@Environment(QueueInfo.self) private var queueInfo
 	@Environment(Offline.self) private var offline
-	@Environment(FavoritesState.self) private var favoritesState
 	@State private var isOffline: Bool = false
 	
 	init(track: Track, showCover: Bool = false, showArtist: Bool, showAlbum: Bool,
-		 trackNumber: Int? = nil, session: Session) {
+		 trackNumber: Int? = nil, session: Session, @ViewBuilder menu: () -> Menu) {
 		self.track = track
 		self.showCover = showCover
 		self.showArtist = showArtist
@@ -240,124 +246,72 @@ private struct TrackRow: View {
 			self.trackNumber = nil
 		}
 		self.session = session
-		self.widths = ColumnWidths(showArtist: showArtist, showAlbum: showAlbum)
+		self.menu = menu()
+	}
+	
+	private var isCurrent: Bool {
+		queueInfo.currentItem == track
 	}
 	
 	var body: some View {
-		GeometryReader { metrics in
-			HStack {
-				HStack {
-					HStack {
-						if !queueInfo.queue.isEmpty &&
-							queueInfo.queue[queueInfo.currentIndex] == track {
-							Image(systemName: "play.fill")
-								.secondaryIconColor()
-						}
-						if showCover {
-							if let coverUrl = track.getCoverUrl(session: session, resolution: 80) {
-								AsyncImage(url: coverUrl)
-								.frame(width: 30, height: 30)
-								.cornerRadius(CORNERRADIUS)
-								.accessibilityHidden(true)
-							} else {
-								Rectangle()
-									.fill(.black)
-									.frame(width: 30, height: 30)
-									.cornerRadius(CORNERRADIUS)
-							}
-						} else {
-							Text("\(trackNumber ?? track.trackNumber)")
-								.fontWeight(.thin)
-								.foregroundStyle(.secondary)
-						}
-						HStack(spacing: 4) {
-							Text(track.title)
-							if let version = track.version {
-								Text(version)
-									.foregroundStyle(.secondary)
-									.layoutPriority(-1)
-							}
-							if track.hasAttributes {
-								track.attributeHStack
-									.layoutPriority(1)
-							}
-						}
-						Spacer(minLength: 5)
-					}
-					.frame(width: metrics.size.width * widths.title)
-					.help(trackToolTipString)
-					if showArtist {
-						HStack {
-							Text(track.artists.formArtistString())
-							Spacer(minLength: 5)
-						}
-						.frame(width: metrics.size.width * widths.artist)
-						.help(track.artists.formArtistString())
-					}
-					if showAlbum {
-						HStack {
-							Text(track.album.title)
-							Spacer(minLength: 5)
-						}
-						.frame(width: metrics.size.width * widths.album)
-						.help(track.album.title)
-					}
+		TrackRowLayout(
+			artist: showArtist ? track.artists.formArtistString() : nil,
+			album: showAlbum ? track.album.title : nil,
+			duration: track.duration,
+			isOffline: isOffline
+		) {
+			HStack(spacing: 10) {
+				if showCover {
+					CoverThumbnail(url: track.getCoverUrl(session: session, resolution: 80), size: 36)
+				} else {
+					Text("\(trackNumber ?? track.trackNumber)")
+						.font(.callout.monospacedDigit())
+						.foregroundStyle(.secondary)
+						.frame(minWidth: 24, alignment: .trailing)
 				}
-				Group {
-					Text(secondsToHoursMinutesSecondsString(seconds: track.duration))
-					Spacer()
-					if isOffline {
-						Image(systemName: "arrow.down.circle.fill")
-							.secondaryIconColor()
+				HStack(spacing: 4) {
+					Text(track.title)
+						.fontWeight(isCurrent ? .semibold : .regular)
+						.foregroundStyle(isCurrent ? AnyShapeStyle(Color.playingHighlight) : AnyShapeStyle(.foreground))
+					if let version = track.version {
+						Text(version)
+							.foregroundStyle(.secondary)
+							.layoutPriority(-1)
 					}
-					#if canImport(AppKit)
-					Button {
-						let controller = ResizableWindowControllerFactory.create(rootView:
-							CreditsView(session: session, track: track)
-								.environment(viewState)
-						)
-						controller.window?.title = "Credits – \(track.title)"
-						controller.showWindow(nil)
-					} label: {
-						Image(systemName: "c.circle")
-							.accessibilityLabel("Credits")
-							.help("Credits")
+					if track.hasAttributes {
+						track.attributeHStack
+							.layoutPriority(1)
 					}
-					.buttonStyle(.plain)
-					#endif
-					Button {
-						if favoritesState.contains(track: track) {
-							logger.debug("Remove from Favorites")
-							Task {
-								if await favoritesState.removeTrack(trackId: track.id) {
-									offline.asyncSyncFavoriteTracks()
-									viewState.refreshCurrentView()
-								}
-							}
-						} else {
-							logger.debug("Add to Favorites")
-							Task {
-								if await favoritesState.addTrack(trackId: track.id) {
-									offline.asyncSyncFavoriteTracks()
-									viewState.refreshCurrentView()
-								}
-							}
-						}
-					} label: {
-						Image(systemName: favoritesState.contains(track: track) ? "heart.fill" : "heart")
-							.accessibilityLabel("Favorite")
-							.accessibilityAddTraits(favoritesState.contains(track: track) ? .isSelected : [])
+					if isCurrent {
+						Image(systemName: "speaker.wave.2.fill")
+							.foregroundStyle(Color.playingHighlight)
+							.accessibilityLabel("Current Track")
+							.layoutPriority(1)
 					}
-					.buttonStyle(.plain)
 				}
 			}
+			.help(trackToolTipString)
+		} accessories: {
+			#if canImport(AppKit)
+			Button("Credits", systemImage: "c.circle") {
+				let controller = ResizableWindowControllerFactory.create(rootView:
+					CreditsView(session: session, track: track)
+						.environment(viewState)
+				)
+				controller.window?.title = "Credits – \(track.title)"
+				controller.showWindow(nil)
+			}
+			.buttonStyle(.icon())
+			.help("Credits")
+			#endif
+			TrackFavoriteButton(track: track)
+		} menu: {
+			menu
+		}
 		.foregroundStyle(track.isPlayable ? .primary : .secondary)
 		.task(id: track.id) {
 			isOffline = offline.isTrackOffline(track: track)
 		}
-	}
-		.lineLimit(1)
-		.frame(height: showCover ? 30 : 16) // Values tested "by hand"
 	}
 	
 	private var trackToolTipString: String {
