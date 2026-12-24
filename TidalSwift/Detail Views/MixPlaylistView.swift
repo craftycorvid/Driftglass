@@ -16,54 +16,45 @@ struct MixPlaylistView: View {
 	@Environment(ViewState.self) private var viewState
 	
 	var body: some View {
-		ZStack {
-			ScrollView {
-				VStack(alignment: .leading) {
-					if let mix = viewState.stack.last?.mix, let tracks = viewState.stack.last?.tracks {
-						HStack {
-							let image = MixImage(mix: mix, highResolutionImages: false)
-								.frame(width: 100, height: 100)
-								.cornerRadius(CORNERRADIUS)
-								.shadow(radius: SHADOWRADIUS, y: SHADOWY)
-							#if canImport(AppKit)
-							Button {
-								let controller = ResizableWindowControllerFactory.create(rootView: MixImage(mix: mix, highResolutionImages: true), width: 640, height: 640)
-								controller.window?.title = mix.title
-								controller.showWindow(nil)
-							} label: {
-								image
-									.accessibilityLabel("Show image in new window")
-									.help("Show image in new window")
-							}
-							.buttonStyle(.plain)
-							#else
-							image
-							#endif
-							
-							VStack(alignment: .leading) {
-								Text(mix.title)
-									.font(.title)
-									.lineLimit(2)
-								Text(mix.subTitle)
-									.foregroundStyle(.secondary)
-							}
-							Spacer(minLength: 0)
-							LoadingSpinner()
-						}
-						.frame(height: 100)
-						.padding(EdgeInsets(top: 10, leading: 20, bottom: 10, trailing: 20))
-						
-						TrackList(tracks: tracks, showCover: true, showAlbumTrackNumber: false,
-								  showArtist: true, showAlbum: true, playlist: nil,
-								  session: session, player: player)
+		ScrollView {
+			if let mix = viewState.stack.last?.mix, let tracks = viewState.stack.last?.tracks {
+				VStack(alignment: .leading, spacing: 0) {
+					DetailHeader(title: mix.title) {
+						cover(of: mix)
+					} info: {
+						Text(mix.subTitle)
+							.foregroundStyle(.secondary)
+						Text(countText(tracks.count, "Track"))
+							.foregroundStyle(.secondary)
+					} actions: {
+						EmptyView()
 					}
-					Spacer(minLength: 0)
+					TrackList(tracks: tracks, showCover: true, showAlbumTrackNumber: false,
+							  showArtist: true, showAlbum: true, playlist: nil,
+							  session: session, player: player)
 				}
-				.padding(.top, 40)
-				
+				.padding(.bottom, PAGEPADDING)
 			}
-			BackButton()
 		}
+		.pageTitle(viewState.stack.last?.mix?.title ?? "Mix")
+	}
+	
+	@ViewBuilder
+	private func cover(of mix: MixesItem) -> some View {
+		let image = MixImage(mix: mix, highResolutionImages: true)
+		#if canImport(AppKit)
+		Button {
+			let controller = ResizableWindowControllerFactory.create(rootView: MixImage(mix: mix, highResolutionImages: true), width: 640, height: 640)
+			controller.window?.title = mix.title
+			controller.showWindow(nil)
+		} label: {
+			image
+				.accessibilityLabel("Show image in new window")
+				.help("Show image in new window")
+		}
+		.buttonStyle(.plain)
+		#else
+		image
+		#endif
 	}
 }
-

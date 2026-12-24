@@ -24,169 +24,93 @@ struct AlbumView: View {
 	@State private var isOffline: Bool = false
 	
 	var body: some View {
-		ZStack {
-			ScrollView {
-				VStack(alignment: .leading) {
-					if let album = viewState.stack.last?.album,
-					   let tracks = viewState.stack.last?.tracks,
-					   let coverUrlSmall = album.getCoverUrl(session: session, resolution: 320),
-					   let coverUrlBig = album.getCoverUrl(session: session, resolution: 1280) {
-						ZStack(alignment: .bottomTrailing) {
-							HStack {
-								let cover = AsyncImage(url: coverUrlSmall)
-									.frame(width: 100, height: 100)
-									.cornerRadius(CORNERRADIUS)
-									.shadow(radius: SHADOWRADIUS, y: SHADOWY)
-								#if canImport(AppKit)
-								Button {
-									let controller = ImageWindowController(
-										imageUrl: coverUrlBig,
-										title: album.title
-									)
-									controller.window?.title = album.title
-									controller.showWindow(nil)
-								} label: {
-									cover
-										.accessibilityLabel("Show cover in new window")
-										.help("Show cover in new window")
-								}
-								.buttonStyle(.plain)
-								#else
-								cover
-									.accessibilityHidden(true)
-								#endif
-								
-								VStack(alignment: .leading) {
-									HStack {
-										HStack(spacing: 4) {
-											Text(album.title)
-												.font(.title)
-												.lineLimit(1)
-												.help(album.title)
-											if album.hasAttributes {
-												album.attributeHStack
-											}
-										}
-										#if canImport(AppKit)
-										Button {
-											let controller = ResizableWindowControllerFactory.create(rootView:
-												CreditsView(session: session, album: album)
-													.environment(viewState)
-											)
-											controller.window?.title = "Credits – \(album.title)"
-											controller.showWindow(nil)
-										} label: {
-											Image(systemName: "c.circle")
-												.accessibilityLabel("Credits")
-												.help("Credits")
-										}
-										.buttonStyle(.plain)
-										#endif
-										Button {
-											if favoritesState.contains(album: album) {
-												Task {
-													logger.debug("Remove from Favorites")
-													if await favoritesState.removeAlbum(albumId: album.id) {
-														viewState.refreshCurrentView()
-													}
-												}
-											} else {
-												Task {
-													logger.debug("Add to Favorites")
-													if await favoritesState.addAlbum(albumId: album.id) {
-														viewState.refreshCurrentView()
-													}
-												}
-											}
-										} label: {
-											Image(systemName: favoritesState.contains(album: album) ? "heart.fill" : "heart")
-												.accessibilityLabel("Favorite")
-												.accessibilityAddTraits(favoritesState.contains(album: album) ? .isSelected : [])
-										}
-										.buttonStyle(.plain)
-										if let url = album.url {
-											ShareLink(item: url.tidalShareUrl, preview: SharePreview(album.title)) {
-												Image(systemName: "square.and.arrow.up")
-													.accessibilityLabel("Share")
-													.help("Share")
-											}
-											.buttonStyle(.plain)
-										}
-									}
-									Text(album.artists?.formArtistString() ?? "")
-									if let releaseDate = album.releaseDate {
-										Text(DateFormatter.dateOnly.string(from: releaseDate))
-									}
-								}
-								Spacer(minLength: 5)
-								VStack(alignment: .leading) {
-									if let numberOfTracks = album.numberOfTracks {
-										Text("\(numberOfTracks) Tracks")
-											.foregroundStyle(.secondary)
-									}
-									if let duration = album.duration {
-										Text(secondsToHoursMinutesSecondsString(seconds: duration))
-											.foregroundStyle(.secondary)
-									}
-									Spacer()
-								}
-							}
-							Group {
-								if cloudPressed && !isOffline {
-									Image(systemName: "arrow.down.circle.fill")
-										.resizable()
-										.scaledToFit()
-										.secondaryIconColor()
-								} else {
-									Button {
-										if isOffline {
-											Task {
-												logger.debug("Remove from Offline")
-												await offline.remove(album: album)
-												cloudPressed = false
-												isOffline = false
-												viewState.refreshCurrentView()
-											}
-										} else {
-											Task {
-												logger.debug("Add to Offline")
-												cloudPressed = true
-												await offline.add(album: album)
-												isOffline = true
-												viewState.refreshCurrentView()
-											}
-										}
-									} label: {
-										Image(systemName: isOffline ? "arrow.down.circle.fill" : "arrow.down.circle")
-											.resizable()
-											.scaledToFit()
-											.accessibilityLabel("Available Offline")
-											.accessibilityAddTraits(isOffline ? .isSelected : [])
-									}
-									.buttonStyle(.plain)
-								}
-							}
-							.frame(width: 30)
-						}
-						.frame(height: 100)
-						.padding(EdgeInsets(top: 10, leading: 20, bottom: 10, trailing: 20))
-						
-						TrackList(tracks: tracks, showCover: false, showAlbumTrackNumber: true,
-								  showArtist: true, showAlbum: false, playlist: nil, session: session, player: player)
-					} else {
-						HStack {
-							Spacer()
-						}
-					}
-					Spacer(minLength: 0)
+		ScrollView {
+			if let album = viewState.stack.last?.album,
+			   let tracks = viewState.stack.last?.tracks {
+				VStack(alignment: .leading, spacing: 0) {
+					header(album)
+					TrackList(tracks: tracks, showCover: false, showAlbumTrackNumber: true,
+							  showArtist: true, showAlbum: false, playlist: nil, session: session, player: player)
 				}
-				.padding(.top, 40)
+				.padding(.bottom, PAGEPADDING)
 			}
-			BackButton()
 		}
+		.pageTitle(viewState.stack.last?.album?.title ?? "Album")
 		.task(id: viewState.stack.last?.album?.id) {
 			guard let album = viewState.stack.last?.album else { return }
 			isOffline = offline.isAlbumOffline(album: album)
+		}
+	}
+	
+	private func header(_ album: Album) -> some View {
+		DetailHeader(title: album.title) {
+			CoverButton(
+				url: album.getCoverUrl(session: session, resolution: 640),
+				largeUrl: album.getCoverUrl(session: session, resolution: 1280),
+				title: album.title
+			)
+		} info: {
+			Text(album.artists?.formArtistString() ?? "")
+				.font(.title3)
+			HStack(spacing: 6) {
+				Text(details(of: album))
+				if album.hasAttributes {
+					album.attributeHStack
+				}
+			}
+			.foregroundStyle(.secondary)
+		} actions: {
+			FavoriteButton(isFavorite: favoritesState.contains(album: album)) {
+				await favoritesState.addAlbum(albumId: album.id)
+			} remove: {
+				await favoritesState.removeAlbum(albumId: album.id)
+			}
+			OfflineButton(isOffline: isOffline, isWorking: cloudPressed && !isOffline) {
+				toggleOffline(album)
+			}
+			#if canImport(AppKit)
+			Button("Credits", systemImage: "c.circle") {
+				let controller = ResizableWindowControllerFactory.create(rootView:
+					CreditsView(session: session, album: album)
+						.environment(viewState)
+				)
+				controller.window?.title = "Credits – \(album.title)"
+				controller.showWindow(nil)
+			}
+			.help("Credits")
+			#endif
+			if let url = album.url {
+				ShareLink(item: url.tidalShareUrl, preview: SharePreview(album.title))
+					.help("Share")
+			}
+		}
+	}
+	
+	/// Like "1 January 2020 · 10 Tracks · 45:00"
+	private func details(of album: Album) -> String {
+		[
+			album.releaseDate.map(DateFormatter.dateOnly.string(from:)),
+			album.numberOfTracks.map { countText($0, "Track") },
+			album.duration.map(secondsToHoursMinutesSecondsString(seconds:)),
+		]
+			.compactMap { $0 }
+			.joined(separator: " · ")
+	}
+	
+	private func toggleOffline(_ album: Album) {
+		Task {
+			if isOffline {
+				logger.debug("Remove from Offline")
+				await offline.remove(album: album)
+				cloudPressed = false
+				isOffline = false
+			} else {
+				logger.debug("Add to Offline")
+				cloudPressed = true
+				await offline.add(album: album)
+				isOffline = true
+			}
+			viewState.refreshCurrentView()
 		}
 	}
 }

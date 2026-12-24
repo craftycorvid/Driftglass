@@ -31,7 +31,10 @@ struct ArtistView: View {
 		case videos
 	}
 	
+	private let shortTopTrackCount = 5
+	
 	@State private var bottomSectionType: BottomSectionType = .albums
+	@State private var showsAllTopTracks = false
 	@Environment(FavoritesState.self) private var favoritesState
 	
 	init(session: Session, player: Player, viewState: ViewState) {
@@ -62,147 +65,93 @@ struct ArtistView: View {
 	}
 	
 	var body: some View {
-		ZStack {
-			// TODO: Bring ScroolView back in?
-			if let artist = artist {
+		ScrollView {
+			if let artist {
 				VStack(alignment: .leading, spacing: 0) {
-					headerSection(artist, viewState: viewState)
-						.padding(.bottom)
-					topTrackSection()
-					Divider()
-						.padding(.bottom)
-					bottomSection(artist)
+					header(artist)
+					if !topTracks.isEmpty {
+						topTrackSection
+					}
+					bottomSection
+						.padding(PAGEPADDING)
 				}
-				.padding(.top, 50) // Has to be 50 instead of 40 like the others to look the same
 			} else {
 				Text("Couldn't load Artist")
+					.padding(PAGEPADDING)
 			}
-			BackButton()
+		}
+		.pageTitle(artist?.name ?? "Artist")
+	}
+	
+	private func header(_ artist: Artist) -> some View {
+		DetailHeader(title: artist.name, isRound: true) {
+			CoverButton(
+				url: artist.pictureUrl(session: session, resolution: 320),
+				largeUrl: artist.pictureUrl(session: session, resolution: 750),
+				title: artist.name
+			)
+		} info: {
+			EmptyView()
+		} actions: {
+			FavoriteButton(isFavorite: favoritesState.contains(artist: artist)) {
+				await favoritesState.addArtist(artistId: artist.id)
+			} remove: {
+				await favoritesState.removeArtist(artistId: artist.id)
+			}
+			#if canImport(AppKit)
+			Button("Artist Bio", systemImage: "info.circle") {
+				let controller = ResizableWindowControllerFactory.create(rootView:
+					ArtistBioView(session: session, artist: artist)
+						.environment(viewState)
+				)
+				controller.window?.title = "Bio – \(artist.name)"
+				controller.showWindow(nil)
+			}
+			.help("Artist Bio")
+			#endif
+			if let url = artist.url {
+				ShareLink(item: url.tidalShareUrl, preview: SharePreview(artist.name))
+					.help("Share")
+			}
 		}
 	}
 	
-	private func headerSection(_ artist: Artist, viewState: ViewState) -> some View {
-		HStack {
-		if let pictureUrlSmall = artist.pictureUrl(session: session, resolution: 320),
-		   let pictureUrlBig = artist.pictureUrl(session: session, resolution: 750) {
-				let picture = AsyncImage(url: pictureUrlSmall)
-					.frame(width: 100, height: 100)
-					.cornerRadius(CORNERRADIUS)
-					.shadow(radius: SHADOWRADIUS, y: SHADOWY)
-				#if canImport(AppKit)
-				Button {
-					let controller = ImageWindowController(
-						imageUrl: pictureUrlBig,
-						title: artist.name
-					)
-					controller.window?.title = artist.name
-					controller.showWindow(nil)
-				} label: {
-					picture
-						.accessibilityLabel("Show image in new window")
-						.help("Show image in new window")
-				}
-				.buttonStyle(.plain)
-				#else
-				picture
-					.accessibilityHidden(true)
-				#endif
-			}
-			
-			VStack(alignment: .leading) {
-				HStack {
-					Text(artist.name)
-						.font(.title)
-						.lineLimit(2)
-					#if canImport(AppKit)
-					Button {
-						let controller = ResizableWindowControllerFactory.create(rootView:
-							ArtistBioView(session: session, artist: artist)
-								.environment(viewState)
-						)
-						controller.window?.title = "Bio – \(artist.name)"
-						controller.showWindow(nil)
-					} label: {
-						Image(systemName: "info.circle")
-							.accessibilityLabel("Artist Bio")
-							.help("Artist Bio")
-					}
-					.buttonStyle(.plain)
-					#endif
-					Button {
-						if favoritesState.contains(artist: artist) {
-							Task {
-								logger.debug("Remove from Favorites")
-								if await favoritesState.removeArtist(artistId: artist.id) {
-									viewState.refreshCurrentView()
-								}
-							}
-						} else {
-							Task {
-								logger.debug("Add to Favorites")
-								if await favoritesState.addArtist(artistId: artist.id) {
-									viewState.refreshCurrentView()
-								}
-							}
-						}
-					} label: {
-						Image(systemName: favoritesState.contains(artist: artist) ? "heart.fill" : "heart")
-							.accessibilityLabel("Favorite")
-							.accessibilityAddTraits(favoritesState.contains(artist: artist) ? .isSelected : [])
-					}
-					.buttonStyle(.plain)
-					if let url = artist.url {
-						ShareLink(item: url.tidalShareUrl, preview: SharePreview(artist.name)) {
-							Image(systemName: "square.and.arrow.up")
-								.accessibilityLabel("Share")
-								.help("Share")
-						}
-						.buttonStyle(.plain)
-					}
-				}
-			}
-			Spacer(minLength: 0)
-				.layoutPriority(-1)
-		}
-		.frame(height: 100)
-		.padding(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
-	}
-	
-	private func topTrackSection() -> some View {
-		ScrollView {
-			TrackList(tracks: topTracks, showCover: true, showAlbumTrackNumber: false,
+	private var topTrackSection: some View {
+		VStack(alignment: .leading, spacing: 4) {
+			SectionHeader(
+				title: "Top Tracks",
+				actionTitle: showsAllTopTracks ? "Show Less" : "Show All",
+				action: topTracks.count > shortTopTrackCount ? { showsAllTopTracks.toggle() } : nil
+			)
+			.padding(.horizontal, PAGEPADDING)
+			TrackList(tracks: showsAllTopTracks ? topTracks : Array(topTracks.prefix(shortTopTrackCount)),
+					  showCover: true, showAlbumTrackNumber: false,
 					  showArtist: true, showAlbum: true, playlist: nil,
 					  session: session, player: player)
 		}
-		.frame(height: 155)
 	}
 	
-	private func bottomSection(_ artist: Artist) -> some View {
-		VStack(spacing: 0) {
-			Picker(selection: $bottomSectionType, label: Spacer(minLength: 0)) {
+	private var bottomSection: some View {
+		VStack(alignment: .leading, spacing: 20) {
+			Picker("Releases", selection: $bottomSectionType) {
 				Text("Albums (\(albums.count))").tag(BottomSectionType.albums)
 				Text("EPs & Singles (\(epsAndSingles.count))").tag(BottomSectionType.epsAndSingles)
 				Text("Appearances (\(appearances.count))").tag(BottomSectionType.appearances)
 				Text("Videos (\(videos.count))").tag(BottomSectionType.videos)
 			}
-			.pickerStyle(SegmentedPickerStyle())
-			.layoutPriority(-1)
+			.pickerStyle(.segmented)
+			.labelsHidden()
 			
-			ScrollView {
-				VStack {
-					if bottomSectionType == .albums {
-						AlbumGrid(albums: albums, showArtists: false, showReleaseDate: true, session: session, player: player)
-					} else if bottomSectionType == .epsAndSingles {
-						AlbumGrid(albums: epsAndSingles, showArtists: false, showReleaseDate: true, session: session, player: player)
-					} else if bottomSectionType == .appearances {
-						AlbumGrid(albums: appearances, showArtists: false, showReleaseDate: true, session: session, player: player)
-					} else if bottomSectionType == .videos {
-						VideoGrid(videos: videos, showArtists: false, session: session, player: player)
-					}
-				}
-				.padding(.top)
+			switch bottomSectionType {
+			case .albums:
+				AlbumGrid(albums: albums, showArtists: false, showReleaseDate: true, session: session, player: player)
+			case .epsAndSingles:
+				AlbumGrid(albums: epsAndSingles, showArtists: false, showReleaseDate: true, session: session, player: player)
+			case .appearances:
+				AlbumGrid(albums: appearances, showArtists: false, showReleaseDate: true, session: session, player: player)
+			case .videos:
+				VideoGrid(videos: videos, showArtists: false, session: session, player: player)
 			}
 		}
-		.padding(.horizontal)
 	}
 }
