@@ -17,7 +17,7 @@ struct PlaylistGrid: View {
 	let player: Player
 	
 	var body: some View {
-		LazyVGrid(columns: [GridItem(.adaptive(minimum: 170))]) {
+		LazyVGrid(columns: .cards, alignment: .leading, spacing: 24) {
 			ForEach(folders) { folder in
 				PlaylistFolderGridItem(folder: folder)
 			}

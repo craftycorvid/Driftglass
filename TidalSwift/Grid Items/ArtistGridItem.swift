@@ -20,33 +20,18 @@ struct ArtistGridItem: View {
 	@Environment(ViewState.self) private var viewState
 	
 	var body: some View {
-		VStack {
+		GridCard(isRound: true, play: play) {
 			if let pictureUrl = artist.pictureUrl(session: session, resolution: 320) {
 				AsyncImage(url: pictureUrl)
-				.aspectRatio(contentMode: .fill)
-				.frame(width: 160, height: 160)
-				.cornerRadius(CORNERRADIUS)
-				.shadow(radius: SHADOWRADIUS, y: SHADOWY)
-				.accessibilityHidden(true)
+					.aspectRatio(contentMode: .fill)
+					.accessibilityHidden(true)
 			} else {
-				ZStack {
-					Rectangle()
-						.fill(.black)
-						.frame(width: 160, height: 160)
-						.cornerRadius(CORNERRADIUS)
-						.shadow(radius: SHADOWRADIUS, y: SHADOWY)
-					Text(artist.name)
-						.foregroundStyle(.white)
-						.multilineTextAlignment(.center)
-						.lineLimit(5)
-						.frame(width: 160)
-				}
+				CoverPlaceholder(title: artist.name)
 			}
+		} details: {
 			Text(artist.name)
-				.lineLimit(1)
-				.frame(width: 160)
+				.fontWeight(.medium)
 		}
-		.padding(5)
 		.help(artist.name)
 		.onTapGesture(count: 2, perform: play)
 		.onTapGesture(count: 1, perform: open)

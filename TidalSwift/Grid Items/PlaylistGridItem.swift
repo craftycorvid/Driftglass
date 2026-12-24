@@ -25,46 +25,25 @@ struct PlaylistGridItem: View {
 	}
 	
 	var body: some View {
-		VStack {
-			ZStack(alignment: .bottomTrailing) {
+		GridCard(play: play) {
+			Group {
 				if let imageUrl = playlist.imageUrl(session: session, resolution: 320) {
 					AsyncImage(url: imageUrl)
-					.aspectRatio(contentMode: .fill)
-					.frame(width: 160, height: 160)
-					.contentShape(Rectangle())
-					.clipped()
-					.cornerRadius(CORNERRADIUS)
-					.shadow(radius: SHADOWRADIUS, y: SHADOWY)
-					.accessibilityHidden(true)
+						.aspectRatio(contentMode: .fill)
+						.accessibilityHidden(true)
 				} else {
-					ZStack {
-						Rectangle()
-							.fill(.black)
-							.frame(width: 160, height: 160)
-							.cornerRadius(CORNERRADIUS)
-							.shadow(radius: SHADOWRADIUS, y: SHADOWY)
-						Text(playlist.title)
-							.foregroundStyle(.white)
-							.multilineTextAlignment(.center)
-							.lineLimit(2)
-							.frame(width: 160)
-					}
-				}
-				if isOffline {
-					Image(systemName: "arrow.down.circle.fill")
-						.resizable()
-						.scaledToFit()
-						.frame(width: 30)
-						.foregroundStyle(.white)
-						.shadow(radius: SHADOWRADIUS)
-						.padding(5)
+					CoverPlaceholder(title: playlist.title)
 				}
 			}
+			.overlay(alignment: .topTrailing) {
+				if isOffline {
+					OfflineBadge()
+				}
+			}
+		} details: {
 			Text(playlist.title)
-				.lineLimit(1)
-				.frame(width: 160)
+				.fontWeight(.medium)
 		}
-		.padding(5)
 		.help(playlist.title)
 		.onTapGesture(count: 2, perform: play)
 		.onTapGesture(count: 1, perform: open)

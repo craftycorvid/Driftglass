@@ -16,26 +16,17 @@ struct AlbumGrid: View {
 	let session: Session
 	let player: Player
 	
-	private var rowHeight: CGFloat = 190
-	
 	init(albums: [Album], showArtists: Bool, showReleaseDate: Bool = false, session: Session, player: Player) {
 		self.albums = albums
 		self.showArtists = showArtists
 		self.showReleaseDate = showReleaseDate
-		
-		if showArtists {
-			rowHeight += 18
-		}
-		if showReleaseDate {
-			rowHeight += 18
-		}
 		
 		self.session = session
 		self.player = player
 	}
 	
 	var body: some View {
-		LazyVGrid(columns: [GridItem(.adaptive(minimum: 170))]) {
+		LazyVGrid(columns: .cards, alignment: .leading, spacing: 24) {
 			ForEach(albums) { album in
 				AlbumGridItem(album: album, showArtists: showArtists, showReleaseDate: showReleaseDate, session: session, player: player)
 			}

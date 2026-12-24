@@ -35,86 +35,41 @@ struct AlbumGridItem: View {
 	}
 	
 	var body: some View {
-		VStack {
-			ZStack(alignment: .bottomTrailing) {
+		GridCard(play: play) {
+			Group {
 				if let albumUrl = album.getCoverUrl(session: session, resolution: 320) {
 					AsyncImage(url: albumUrl)
-					.aspectRatio(contentMode: .fill)
-					.frame(width: 160, height: 160)
-					.cornerRadius(CORNERRADIUS)
-					.shadow(radius: SHADOWRADIUS, y: SHADOWY)
-					.accessibilityHidden(true)
+						.aspectRatio(contentMode: .fill)
+						.accessibilityHidden(true)
 				} else {
-					ZStack {
-						Rectangle()
-							.fill(.black)
-							.frame(width: 160, height: 160)
-							.cornerRadius(CORNERRADIUS)
-							.shadow(radius: SHADOWRADIUS, y: SHADOWY)
-						if album.streamReady ?? false {
-							Text(album.title)
-								.foregroundStyle(.white)
-								.multilineTextAlignment(.center)
-								.lineLimit(5)
-								.frame(width: 160)
-						} else {
-							Text("Album not available")
-								.foregroundStyle(.white)
-								.multilineTextAlignment(.center)
-								.frame(width: 160)
-						}
-					}
-				}
-				if isOffline {
-					Image(systemName: "arrow.down.circle.fill")
-						.resizable()
-						.scaledToFit()
-						.frame(width: 30)
-						.foregroundStyle(.white)
-						.shadow(radius: SHADOWRADIUS)
-						.padding(5)
+					CoverPlaceholder(title: album.streamReady ?? false ? album.title : "Album not available")
 				}
 			}
+			.overlay(alignment: .topTrailing) {
+				if isOffline {
+					OfflineBadge()
+				}
+			}
+		} details: {
 			HStack(spacing: 4) {
 				Text(album.title)
-					.lineLimit(1)
+					.fontWeight(.medium)
 				if album.hasAttributes {
 					album.attributeHStack
 						.layoutPriority(1)
 				}
 			}
-			.frame(width: 160)
 			if showArtists {
-				if let artists = album.artists { // Multiple Artists
-					Text(artists.formArtistString())
-						.fontWeight(.light)
-						.foregroundStyle(Color.secondary)
-						.lineLimit(1)
-						.frame(width: 160)
-						.padding(.top, album.hasAttributes ? -6.5 : 0)
-				} else if let artist = album.artist { // Single Artist
-					Text(artist.name)
-						.fontWeight(.light)
-						.foregroundStyle(Color.secondary)
-						.lineLimit(1)
-						.frame(width: 160)
-				} else {
-					Text("Unknown Artist")
-						.fontWeight(.light)
-						.foregroundStyle(Color.secondary)
-						.lineLimit(1)
-						.frame(width: 160)
-				}
+				Text(album.artists?.formArtistString() ?? album.artist?.name ?? "Unknown Artist")
+					.font(.callout)
+					.foregroundStyle(.secondary)
 			}
-			if showReleaseDate, let releaseDate = album.releaseDate {
-				Text(DateFormatter.dateOnly.string(from: releaseDate))
-					.fontWeight(.light)
-					.foregroundStyle(Color.secondary)
-					.lineLimit(1)
-					.frame(width: 160)
+			if let releaseDate = album.releaseDate {
+				Text(showReleaseDate ? DateFormatter.dateOnly.string(from: releaseDate) : releaseDate.formatted(.dateTime.year()))
+					.font(.callout)
+					.foregroundStyle(.secondary)
 			}
 		}
-		.padding(5)
 		.help(toolTipString)
 		.onTapGesture(count: 2, perform: play)
 		.onTapGesture(count: 1, perform: open)

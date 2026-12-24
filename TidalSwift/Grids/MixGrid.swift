@@ -15,7 +15,7 @@ struct MixGrid: View {
 	let player: Player
 	
 	var body: some View {
-		LazyVGrid(columns: [GridItem(.adaptive(minimum: 170))]) {
+		LazyVGrid(columns: .cards, alignment: .leading, spacing: 24) {
 			ForEach(mixes) { mix in
 				MixGridItem(mix: mix, session: session, player: player)
 			}

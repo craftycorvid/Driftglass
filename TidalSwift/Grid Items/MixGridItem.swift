@@ -20,22 +20,16 @@ struct MixGridItem: View {
 	@Environment(ViewState.self) private var viewState
 	
 	var body: some View {
-		VStack {
-			MixImage(mix: mix, highResolutionImages: false)
-				.frame(width: 160, height: 160)
-				.cornerRadius(CORNERRADIUS)
-				.shadow(radius: SHADOWRADIUS, y: SHADOWY)
+		GridCard(play: play) {
+			MixImage(mix: mix, highResolutionImages: true)
 				.accessibilityHidden(true)
-			
+		} details: {
 			Text(mix.title)
-				.frame(width: 160)
+				.fontWeight(.medium)
 			Text(mix.subTitle)
-				.fontWeight(.light)
-				.foregroundStyle(Color.secondary)
-				.lineLimit(1)
-				.frame(width: 160)
+				.font(.callout)
+				.foregroundStyle(.secondary)
 		}
-		.padding(5)
 		.onTapGesture(count: 2, perform: play)
 		.onTapGesture(count: 1, perform: open)
 		.accessibilityElement(children: .combine)
@@ -73,7 +67,7 @@ struct MixImage: View {
 		if let imageUrl = mix.imageUrl(resolution: highResolutionImages ? highResolution : lowResolution) {
 			AsyncImage(url: imageUrl)
 		} else {
-			Rectangle()
+			Rectangle().fill(.quaternary)
 		}
 	}
 }

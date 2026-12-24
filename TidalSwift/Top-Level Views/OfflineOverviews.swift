@@ -20,35 +20,21 @@ struct OfflinePlaylistsView: View {
 		@Bindable var sortingState = sortingState
 		
 		ScrollView {
-			VStack(alignment: .leading) {
-				HStack {
-					Text("Offline Playlists")
-						.font(.largeTitle)
-					Spacer()
-					Picker(selection: $sortingState.offlinePlaylistSorting, label: Spacer(minLength: 0)) {
-//						Text("Added").tag(PlaylistSorting.dateAdded)
-						Text("Title").tag(PlaylistSorting.title)
-						Text("Last Updated").tag(PlaylistSorting.lastUpdated)
-						Text("Created").tag(PlaylistSorting.created)
-//						Text("Track Number").tag(PlaylistSorting.numberOfTracks)
-//						Text("Duration").tag(PlaylistSorting.duration)
-						Text("Type").tag(PlaylistSorting.type)
-//						Text("Creator").tag(PlaylistSorting.creator)
-					}
-					.pickerStyle(SegmentedPickerStyle())
-					.frame(width: PICKERWIDTH)
-					ReverseButton(reversed: $sortingState.offlinePlaylistReversed)
-				}
-				if let playlists = viewState.stack.last?.playlists {
-					HStack {
-						Text("\(playlists.count) \(playlists.count == 1 ? "Playlist" : "Playlists")")
-						Spacer()
-					}
-					PlaylistGrid(playlists: playlists.sortedPlaylists(by: sortingState.offlinePlaylistSorting).reversed(sortingState.offlinePlaylistReversed), session: session, player: player)
-				}
-				Spacer(minLength: 0)
+			if let playlists = viewState.stack.last?.playlists {
+				PlaylistGrid(playlists: playlists.sortedPlaylists(by: sortingState.offlinePlaylistSorting).reversed(sortingState.offlinePlaylistReversed), session: session, player: player)
+				.padding(PAGEPADDING)
 			}
-			.padding(.horizontal)
+		}
+		.pageTitle("Offline Playlists", subtitle: viewState.stack.last?.playlists.map { countText($0.count, "Playlist") } ?? "")
+		.toolbar {
+			ToolbarItem {
+				SortMenu(sorting: $sortingState.offlinePlaylistSorting, reversed: $sortingState.offlinePlaylistReversed, options: [
+					.init("Title", .title),
+					.init("Last Updated", .lastUpdated),
+					.init("Created", .created),
+					.init("Type", .type),
+				])
+			}
 		}
 	}
 }
@@ -64,34 +50,22 @@ struct OfflineAlbumsView: View {
 		@Bindable var sortingState = sortingState
 		
 		ScrollView {
-			VStack(alignment: .leading) {
-				HStack {
-					Text("Offline Albums")
-						.font(.largeTitle)
-					Spacer()
-					Picker(selection: $sortingState.offlineAlbumSorting, label: Spacer(minLength: 0)) {
-//						Text("Added").tag(AlbumSorting.dateAdded)
-						Text("Title").tag(AlbumSorting.title)
-						Text("Artists").tag(AlbumSorting.artists)
-						Text("Release Date").tag(AlbumSorting.releaseDate)
-						Text("Duration").tag(AlbumSorting.duration)
-						Text("Popularity").tag(AlbumSorting.popularity)
-					}
-					.pickerStyle(SegmentedPickerStyle())
-					.frame(width: PICKERWIDTH)
-					ReverseButton(reversed: $sortingState.offlineAlbumReversed)
-				}
-				if let albums = viewState.stack.last?.albums {
-					HStack {
-						Text("\(albums.count) \(albums.count == 1 ? "Album" : "Albums")")
-						Spacer()
-					}
-					
-					AlbumGrid(albums: albums.sortedAlbums(by: sortingState.offlineAlbumSorting).reversed(sortingState.offlineAlbumReversed), showArtists: true, session: session, player: player)
-				}
-				Spacer(minLength: 0)
+			if let albums = viewState.stack.last?.albums {
+				AlbumGrid(albums: albums.sortedAlbums(by: sortingState.offlineAlbumSorting).reversed(sortingState.offlineAlbumReversed), showArtists: true, session: session, player: player)
+				.padding(PAGEPADDING)
 			}
-			.padding(.horizontal)
+		}
+		.pageTitle("Offline Albums", subtitle: viewState.stack.last?.albums.map { countText($0.count, "Album") } ?? "")
+		.toolbar {
+			ToolbarItem {
+				SortMenu(sorting: $sortingState.offlineAlbumSorting, reversed: $sortingState.offlineAlbumReversed, options: [
+					.init("Title", .title),
+					.init("Artists", .artists),
+					.init("Release Date", .releaseDate),
+					.init("Duration", .duration),
+					.init("Popularity", .popularity),
+				])
+			}
 		}
 	}
 }
@@ -107,38 +81,24 @@ struct OfflineTracksView: View {
 		@Bindable var sortingState = sortingState
 		
 		ScrollView {
-			VStack(alignment: .leading) {
-				VStack {
-					HStack {
-						Text("Offline Tracks")
-							.font(.largeTitle)
-						Spacer()
-						Picker(selection: $sortingState.offlineTrackSorting, label: Spacer(minLength: 0)) {
-//							Text("Added").tag(TrackSorting.dateAdded)
-							Text("Title").tag(TrackSorting.title)
-							Text("Artists").tag(TrackSorting.artists)
-							Text("Album").tag(TrackSorting.album)
-							Text("Release Date").tag(TrackSorting.albumReleaseDate)
-//							Text("Duration").tag(TrackSorting.duration)
-							Text("Popularity").tag(TrackSorting.popularity)
-						}
-						.pickerStyle(SegmentedPickerStyle())
-						.frame(width: PICKERWIDTH)
-						ReverseButton(reversed: $sortingState.offlineTrackReversed)
-					}
-					if let tracks = viewState.stack.last?.tracks {
-						HStack {
-							Text("\(tracks.count) \(tracks.count == 1 ? "Track" : "Tracks")")
-							Spacer()
-						}
-					}
-				}
-				.padding(.horizontal)
-				
-				if let tracks = viewState.stack.last?.tracks {
-					TrackList(tracks: tracks.sortedTracks(by: sortingState.offlineTrackSorting).reversed(sortingState.offlineTrackReversed), showCover: true, showAlbumTrackNumber: false, showArtist: true, showAlbum: true, playlist: nil, session: session, player: player)
-				}
-				Spacer(minLength: 0)
+			if let tracks = viewState.stack.last?.tracks {
+				TrackList(tracks: tracks.sortedTracks(by: sortingState.offlineTrackSorting).reversed(sortingState.offlineTrackReversed),
+						  showCover: true, showAlbumTrackNumber: false,
+						  showArtist: true, showAlbum: true, playlist: nil,
+						  session: session, player: player)
+				.padding(.vertical, PAGEPADDING)
+			}
+		}
+		.pageTitle("Offline Tracks", subtitle: viewState.stack.last?.tracks.map { countText($0.count, "Track") } ?? "")
+		.toolbar {
+			ToolbarItem {
+				SortMenu(sorting: $sortingState.offlineTrackSorting, reversed: $sortingState.offlineTrackReversed, options: [
+					.init("Title", .title),
+					.init("Artists", .artists),
+					.init("Album", .album),
+					.init("Release Date", .albumReleaseDate),
+					.init("Popularity", .popularity),
+				])
 			}
 		}
 	}
@@ -155,34 +115,24 @@ struct OfflineVideosView: View {
 		@Bindable var sortingState = sortingState
 		
 		ScrollView {
-			VStack(alignment: .leading) {
-				HStack {
-					Text("Offline Videos")
-						.font(.largeTitle)
-					Spacer()
-					Picker(selection: $sortingState.offlineVideoSorting, label: Spacer(minLength: 0)) {
-						Text("Added").tag(VideoSorting.dateAdded)
-						Text("Title").tag(VideoSorting.title)
-						Text("Artists").tag(VideoSorting.artists)
-						Text("Release Date").tag(VideoSorting.releaseDate)
-						Text("Duration").tag(VideoSorting.duration)
-						Text("Popularity").tag(VideoSorting.popularity)
-					}
-					.pickerStyle(SegmentedPickerStyle())
-					.frame(width: PICKERWIDTH)
-					ReverseButton(reversed: $sortingState.offlineVideoReversed)
-				}
-				if let videos = viewState.stack.last?.videos {
-					HStack {
-						Text("\(videos.count) \(videos.count == 1 ? "Video" : "Videos")")
-						Spacer()
-					}
-					VideoGrid(videos: videos.sortedVideos(by: sortingState.offlineVideoSorting).reversed(sortingState.offlineVideoReversed),
-							  showArtists: true, session: session, player: player)
-				}
-				Spacer(minLength: 0)
+			if let videos = viewState.stack.last?.videos {
+				VideoGrid(videos: videos.sortedVideos(by: sortingState.offlineVideoSorting).reversed(sortingState.offlineVideoReversed),
+						  showArtists: true, session: session, player: player)
+				.padding(PAGEPADDING)
 			}
-			.padding(.horizontal)
+		}
+		.pageTitle("Offline Videos", subtitle: viewState.stack.last?.videos.map { countText($0.count, "Video") } ?? "")
+		.toolbar {
+			ToolbarItem {
+				SortMenu(sorting: $sortingState.offlineVideoSorting, reversed: $sortingState.offlineVideoReversed, options: [
+					.init("Added", .dateAdded),
+					.init("Title", .title),
+					.init("Artists", .artists),
+					.init("Release Date", .releaseDate),
+					.init("Duration", .duration),
+					.init("Popularity", .popularity),
+				])
+			}
 		}
 	}
 }

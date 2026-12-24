@@ -15,30 +15,24 @@ struct PlaylistFolderGridItem: View {
 	@Environment(ViewState.self) private var viewState
 	
 	var body: some View {
-		VStack {
-			ZStack {
-				Rectangle()
-					.fill(.quaternary)
-					.frame(width: 160, height: 160)
-					.cornerRadius(CORNERRADIUS)
-					.shadow(radius: SHADOWRADIUS, y: SHADOWY)
-				Image(systemName: "folder.fill")
-					.resizable()
-					.scaledToFit()
-					.frame(width: 70)
-					.foregroundStyle(.secondary)
-			}
-			.accessibilityHidden(true)
+		GridCard {
+			Rectangle()
+				.fill(.quaternary)
+				.overlay {
+					Image(systemName: "folder.fill")
+						.font(.system(size: 60))
+						.foregroundStyle(.secondary)
+				}
+				.accessibilityHidden(true)
+		} details: {
 			Text(folder.name)
-				.lineLimit(1)
-				.frame(width: 160)
+				.fontWeight(.medium)
 			if let numberOfItems = folder.numberOfItems {
 				Text("\(numberOfItems) \(numberOfItems == 1 ? "Item" : "Items")")
-					.font(.caption)
+					.font(.callout)
 					.foregroundStyle(.secondary)
 			}
 		}
-		.padding(5)
 		.help(folder.name)
 		.contentShape(Rectangle())
 		.onTapGesture(perform: open)

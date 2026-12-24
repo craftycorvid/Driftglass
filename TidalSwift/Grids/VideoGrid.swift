@@ -16,7 +16,7 @@ struct VideoGrid: View {
 	let player: Player
 	
 	var body: some View {
-		LazyVGrid(columns: [GridItem(.adaptive(minimum: 170))]) {
+		LazyVGrid(columns: .cards, alignment: .leading, spacing: 24) {
 			ForEach(videos) { video in
 				VideoGridItem(video: video, showArtist: showArtists, session: session, player: player)
 			}

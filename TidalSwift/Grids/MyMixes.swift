@@ -17,20 +17,11 @@ struct MyMixes: View {
 	
 	var body: some View {
 		ScrollView {
-			VStack(alignment: .leading) {
-				HStack {
-					Text("My Mixes")
-						.font(.largeTitle)
-					Spacer()
-					LoadingSpinner()
-				}
-				
-				if let mixes = viewState.stack.last?.mixes {
-					MixGrid(mixes: mixes, session: session, player: player)
-				}
-				Spacer(minLength: 0)
+			if let mixes = viewState.stack.last?.mixes {
+				MixGrid(mixes: mixes, session: session, player: player)
+					.padding(PAGEPADDING)
 			}
-			.padding()
 		}
+		.pageTitle("My Mixes")
 	}
 }

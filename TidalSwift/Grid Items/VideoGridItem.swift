@@ -22,54 +22,37 @@ struct VideoGridItem: View {
 	}
 	
 	var body: some View {
-		VStack {
-			if let imageUrl = video.imageUrl(session: session, resolution: 320) {
-				AsyncImage(url: imageUrl)
-				.aspectRatio(contentMode: .fit)
-				.frame(width: 160, height: 160)
-				.cornerRadius(CORNERRADIUS)
-				.shadow(radius: SHADOWRADIUS, y: SHADOWY)
-				.accessibilityHidden(true)
-			} else {
-				ZStack {
-					Rectangle()
-						.fill(.black)
-						.frame(width: 160, height: 160)
-						.cornerRadius(CORNERRADIUS)
-						.shadow(radius: SHADOWRADIUS, y: SHADOWY)
-					Text(video.title)
-						.foregroundStyle(.white)
-						.multilineTextAlignment(.center)
-						.lineLimit(2)
-						.frame(width: 160)
+		GridCard(aspectRatio: 3 / 2, play: hoverPlay) {
+			Group {
+				if let imageUrl = video.imageUrl(session: session, resolution: 320) {
+					AsyncImage(url: imageUrl)
+						.aspectRatio(contentMode: .fill)
+						.accessibilityHidden(true)
+				} else {
+					CoverPlaceholder(title: video.title)
 				}
 			}
-			HStack {
-				Text(video.title)
-					.lineLimit(1)
-				if video.explicit {
-					Text("􀂝")
-						.foregroundStyle(.secondary)
-						.layoutPriority(1)
-				}
-				// The thumbnail is wider than high, so a corner badge like the albums' would float below it
+			.overlay(alignment: .topTrailing) {
 				if isOffline {
-					Image(systemName: "arrow.down.circle.fill")
-						.foregroundStyle(.secondary)
-						.accessibilityLabel("Available Offline")
+					OfflineBadge()
+				}
+			}
+		} details: {
+			HStack(spacing: 4) {
+				Text(video.title)
+					.fontWeight(.medium)
+				if video.explicit {
+					Image(systemName: "e.square")
+						.secondaryIconColor()
 						.layoutPriority(1)
 				}
 			}
-			.frame(width: 160)
 			if showArtist {
 				Text(video.artists.formArtistString())
-					.fontWeight(.light)
-					.foregroundStyle(Color.secondary)
-					.lineLimit(1)
-					.frame(width: 160)
+					.font(.callout)
+					.foregroundStyle(.secondary)
 			}
 		}
-		.padding(5)
 		.help("\(video.title) – \(video.artists.formArtistString())")
 		.accessibilityElement(children: .combine)
 		#if canImport(AppKit)
@@ -80,6 +63,15 @@ struct VideoGridItem: View {
 		.contextMenu {
 			VideoContextMenu(video: video, session: session, player: player)
 		}
+	}
+	
+	/// Videos only play in a window of their own
+	private var hoverPlay: (() -> Void)? {
+		#if canImport(AppKit)
+		play
+		#else
+		nil
+		#endif
 	}
 	
 	#if canImport(AppKit)
