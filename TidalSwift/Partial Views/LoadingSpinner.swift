@@ -30,6 +30,7 @@ struct FullscreenLoadingSpinner: View {
 
 struct LoadingSpinner: View {
 	private let externalState: LoadingState?
+	private let size: CGFloat
 	private var loadingState: LoadingState {
 		if let state = externalState {
 			return state
@@ -42,8 +43,9 @@ struct LoadingSpinner: View {
 		}
 	}
 	
-	init(_ externalState: LoadingState? = nil) {
+	init(_ externalState: LoadingState? = nil, size: CGFloat = 30) {
 		self.externalState = externalState
+		self.size = size
 	}
 	
 	@Environment(ViewState.self) private var viewState
@@ -74,7 +76,7 @@ struct LoadingSpinner: View {
 				.buttonStyle(.plain)
 			}
 		}
-		.frame(width: 30, height: 30)
+		.frame(width: size, height: size)
 		.geometryGroup()
 	}
 }

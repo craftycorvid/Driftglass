@@ -54,6 +54,11 @@ struct ContentView: View {
 			.background(WindowReader { window in
 				if let window {
 					viewState.window = window
+					// AppKit focuses the sidebar when the window opens.
+					// Give that up, so Space can control playback right away.
+					Task {
+						window.makeFirstResponder(nil)
+					}
 				}
 			})
 			#endif

@@ -58,7 +58,7 @@ class Player {
 			if let self {
 				Task { @MainActor in
 					self.playbackInfo.fraction = CGFloat(self.fraction())
-					self.playbackInfo.playbackTimeInfo = self.playbackTimeInfo()
+					self.updatePlaybackTimes()
 					// Boundary observers miss seeks, but this one also fires on every time jump
 					self.updateActiveLyricsLine()
 				}
@@ -623,17 +623,14 @@ class Player {
 		return r
 	}
 	
-	private func playbackTimeInfo() -> String {
-		guard let totalTime = avPlayer.currentItem?.duration.seconds else {
-			return ""
+	private func updatePlaybackTimes() {
+		guard let totalTime = avPlayer.currentItem?.duration.seconds, !totalTime.isNaN else {
+			playbackInfo.elapsedTime = ""
+			playbackInfo.totalTime = ""
+			return
 		}
-		guard !totalTime.isNaN else {
-			return ""
-		}
-		
-		let currentTimeString = secondsToHoursMinutesSecondsString(seconds: Int(avPlayer.currentTime().seconds))
-		let totalTimeString = secondsToHoursMinutesSecondsString(seconds: Int(totalTime))
-		return "\(currentTimeString) / \(totalTimeString)"
+		playbackInfo.elapsedTime = secondsToHoursMinutesSecondsString(seconds: Int(avPlayer.currentTime().seconds))
+		playbackInfo.totalTime = secondsToHoursMinutesSecondsString(seconds: Int(totalTime))
 	}
 	
 	private func setVolume(to volume: Float) {

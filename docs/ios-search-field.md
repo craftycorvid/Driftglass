@@ -1,14 +1,17 @@
 # iOS Search Field
 
-The sidebar search field doesn't handle Esc or keyboard dismissal properly on iOS. Analysis from September 2026; nothing implemented yet.
+The toolbar's search field doesn't handle Esc or keyboard dismissal properly on iOS. Analysis from September 2026; nothing implemented yet. Updated December 2026, when the field moved from the sidebar to the toolbar.
 
 ## Current state
 
-`SearchField` in `TidalSwift/Top-Level Views/TopDetailView.swift` is a plain `TextField` with a `@FocusState`. Three behaviors are built around that focus state:
+`SearchField` in `TidalSwift/Top-Level Views/TopDetailView.swift` is a toolbar item. Its text and focus are in `SearchFieldState`, because the toolbar creates the field anew whenever the page's own toolbar items change.
 
-- `onAppear` drops focus, because AppKit makes the first text field the window's first responder and Space should control playback right away.
-- `.onExitCommand` drops focus on Esc, so Space controls playback again. `onExitCommand` is macOS/tvOS only, so it's guarded by `#if canImport(AppKit)`.
-- `.focusedSceneValue(\.searchFieldFocus, $isFocused)` exposes the focus to the Find command (⌘F) in `TidalSwiftCommands` (`TidalSwift/TidalSwiftApp.swift`).
+`@FocusState` has no effect inside a toolbar on macOS: setting it doesn't focus the field, and it doesn't change when the field is focused (seen on macOS 27). So macOS uses an `NSTextField` (`ToolbarTextField`) and the window's first responder, while iOS and visionOS use a plain `TextField` with a `@FocusState`. Four behaviors are built around the focus:
+
+- When the window opens, `ContentView` gives up the initial focus, because AppKit gives it to the sidebar and Space should control playback right away. macOS only.
+- Esc drops focus, so Space controls playback again. macOS only, through `cancelOperation(_:)`.
+- `.focusedSceneValue(\.searchField, searchField)` lets the Find command (⌘F) in `TidalSwiftCommands` (`TidalSwift/TidalSwiftApp.swift`) focus the field.
+- If the toolbar replaces the field during editing, for example because a page finished loading, the new one continues with the same selection. macOS only.
 
 On iPad, pressing Esc on a hardware keyboard (e.g. Magic Keyboard) does nothing. It's also unverified whether the virtual keyboard dismisses as expected after submitting.
 
@@ -16,22 +19,18 @@ Deployment targets: macOS 14, iOS 17, visionOS 1.
 
 ## Option 1: `onKeyPress(.escape)` on iOS
 
-Smallest change. `onKeyPress` is available from iOS 17, so it fits the `#else` branch:
+Smallest change. `onKeyPress` is available from iOS 17, so it fits the `TextField` in the `#else` branch:
 
 ```swift
-#if canImport(AppKit)
-.onExitCommand { isFocused = false }
-#else
 .onKeyPress(.escape) {
 	isFocused = false
 	return .handled
 }
-#endif
 ```
 
 Open point: it's untested whether a focused `UITextField` on iPadOS passes Esc through to `onKeyPress`. The simulator can check this if its hardware keyboard is connected.
 
-On macOS, `onExitCommand` stays. The field editor handles Esc as `cancelOperation`, which is what `onExitCommand` hooks into.
+On macOS nothing changes. The field editor handles Esc as `cancelOperation`, which `ToolbarTextField` already hooks into.
 
 ## Option 2: `.searchable` on iOS only
 
@@ -40,19 +39,17 @@ Use `.searchable` on iOS and keep the custom field on macOS.
 Pros on iOS:
 
 - Esc from a hardware keyboard, the Cancel button and keyboard dismissal all work natively.
-- The field goes into the sidebar's navigation bar, which is the expected place on iPad. On iPhone it collapses along with the sidebar.
+- The field goes into the navigation bar, which is the expected place on iPad.
 
 Things to handle:
 
-- Submitting goes through `.onSubmit(of: .search)`, which then sets `viewState.searchTerm` / opens a pasted `TidalLink` and selects `.search`, like the current `onCommit`. `.searchable` is mainly meant for filtering the current view, but this works.
+- Submitting goes through `.onSubmit(of: .search)`, which then sets `viewState.searchTerm` / opens a pasted `TidalLink` and selects `.search`, like the current `commit()`. `.searchable` is mainly meant for filtering the current view, but this works.
 - ⌘F needs `.searchFocused(_:)`, which requires iOS 18. Below that, an `#available` fallback is needed and ⌘F won't focus the field.
-- `NavigationView` is deprecated; `.searchable` behaves more predictably with `NavigationSplitView`. Migrating may be worth doing at the same time.
 
 ## Why not `.searchable` on macOS too
 
-- On macOS it's backed by `NSSearchField`, where Esc clears the text but keeps focus. "Esc, then Space plays" would break, and `onExitCommand` can't be attached to the searchable field.
+- On macOS it's backed by `NSSearchField`, where Esc clears the text but keeps focus. "Esc, then Space plays" would break.
 - ⌘F would need `.searchFocused(_:)`, which requires macOS 15, above the macOS 14 target.
-- The field would move into the toolbar or sidebar search slot and look different. The `onAppear` trick that drops initial focus may not carry over.
 
 ## Virtual keyboard
 

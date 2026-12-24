@@ -12,52 +12,90 @@ import OSLog
 
 private let logger = Logger(category: "PlayerInfoView")
 
+/// The floating bar with the current track and the playback controls
 struct PlayerInfoView: View {
 	let session: Session
 	let player: Player
 	
-	
-	@Environment(QueueInfo.self) private var queueInfo
 	@Environment(TidalSwiftAppModel.self) private var appModel
 	
 	var body: some View {
-		VStack {
-			GeometryReader { metrics in
-				HStack {
-					TrackInfoView(player: player, session: session)
-						.frame(width: metrics.size.width / 2 - 100)
-						.contextMenu {
-							if !queueInfo.queue.isEmpty {
-								let track = queueInfo.queue[queueInfo.currentIndex]
-								TrackContextMenu(track: track, session: session, player: player)
-							}
-						}
-					
-					PlaybackControls(player: player)
-						.frame(width: 200)
-					Spacer()
-					VolumeControl(player: player)
-					Spacer()
-					DownloadIndicator()
-					#if canImport(AppKit)
-					Button(action: appModel.showLyricsWindow) {
-						Image(systemName: "quote.bubble")
-							.accessibilityLabel("Lyrics")
-							.help("Lyrics")
-					}
-					.buttonStyle(.plain)
-					Button(action: appModel.showQueueWindow) {
-						Image(systemName: "list.dash")
-							.accessibilityLabel("Queue")
-							.help("Queue")
-					}
-					.buttonStyle(.plain)
-					#endif
+		PlayerBarLayout {
+			TrackInfoView(player: player, session: session)
+			PlaybackControls(player: player)
+			HStack(spacing: 4) {
+				DownloadIndicator()
+				Button("Lyrics", systemImage: "quote.bubble") {
+					appModel.toggle(.lyrics)
 				}
+				.buttonStyle(.icon(isActive: appModel.sidePanel == .lyrics))
+				.accessibilityAddTraits(appModel.sidePanel == .lyrics ? .isSelected : [])
+				.help("Lyrics")
+				Button("Queue", systemImage: "list.dash") {
+					appModel.toggle(.queue)
+				}
+				.buttonStyle(.icon(isActive: appModel.sidePanel == .queue))
+				.accessibilityAddTraits(appModel.sidePanel == .queue ? .isSelected : [])
+				.help("Queue")
+				VolumeControl(player: player)
+				QualityPill(player: player)
+					.padding(.leading, 8)
 			}
-			.frame(height: 30)
-			.padding([.top, .horizontal])
 		}
+		.padding(.horizontal, 12)
+		.frame(height: 76)
+		.glassSurface(in: RoundedRectangle(cornerRadius: 26))
+	}
+}
+
+/// Centers the playback controls in the bar as long as both sides have enough space, and gives way to the trailing side otherwise
+private struct PlayerBarLayout: Layout {
+	private let spacing: CGFloat = 20
+	private let minLeadingWidth: CGFloat = 200
+	private let centerWidths: ClosedRange<CGFloat> = 220...460
+	
+	private struct Widths {
+		let leading: CGFloat
+		let center: CGFloat
+		let trailing: CGFloat
+	}
+	
+	private func widths(in width: CGFloat, subviews: Subviews) -> Widths {
+		let trailing = subviews[2].sizeThatFits(.unspecified).width
+		let centered = width - 2 * spacing - 2 * max(trailing, minLeadingWidth)
+		if centered >= centerWidths.lowerBound {
+			let center = min(centered, centerWidths.upperBound)
+			return Widths(leading: (width - center) / 2 - spacing, center: center, trailing: trailing)
+		}
+		let center = centerWidths.lowerBound
+		return Widths(leading: max(width - 2 * spacing - center - trailing, 0), center: center, trailing: trailing)
+	}
+	
+	func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+		let width = proposal.replacingUnspecifiedDimensions().width
+		let widths = widths(in: width, subviews: subviews)
+		let height: CGFloat = zip(subviews, [widths.leading, widths.center, widths.trailing])
+			.map { subview, width in
+				subview.sizeThatFits(ProposedViewSize(width: width, height: proposal.height)).height
+			}
+			.max() ?? 0
+		return CGSize(width: width, height: height)
+	}
+	
+	func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+		let widths = widths(in: bounds.width, subviews: subviews)
+		subviews[0].place(
+			at: CGPoint(x: bounds.minX, y: bounds.midY), anchor: .leading,
+			proposal: ProposedViewSize(width: widths.leading, height: bounds.height)
+		)
+		subviews[1].place(
+			at: CGPoint(x: bounds.minX + widths.leading + spacing, y: bounds.midY), anchor: .leading,
+			proposal: ProposedViewSize(width: widths.center, height: bounds.height)
+		)
+		subviews[2].place(
+			at: CGPoint(x: bounds.maxX, y: bounds.midY), anchor: .trailing,
+			proposal: ProposedViewSize(width: widths.trailing, height: bounds.height)
+		)
 	}
 }
 
@@ -68,71 +106,50 @@ private struct TrackInfoView: View {
 	@Environment(QueueInfo.self) private var queueInfo
 	
 	var body: some View {
-		HStack {
-			if !player.queueInfo.queue.isEmpty {
-				let track = queueInfo.queue[queueInfo.currentIndex]
-				HStack {
-					if let coverUrlSmall = track.getCoverUrl(session: session, resolution: 320),
-					   let coverUrlBig = track.getCoverUrl(session: session, resolution: 1280) {
-						let cover = AsyncImage(url: coverUrlSmall)
-							.frame(width: 30, height: 30)
-							.cornerRadius(CORNERRADIUS)
-						#if canImport(AppKit)
-						Button {
-							logger.debug("Big Cover")
-							let title = "\(track.title) – \(track.album.title)"
-							let controller = ImageWindowController(
-								imageUrl: coverUrlBig,
-								title: title
-							)
-							controller.window?.title = title
-							controller.showWindow(nil)
-						} label: {
-							cover
-								.accessibilityLabel("Show cover in new window")
-								.help("Show cover in new window")
-						}
-						.buttonStyle(.plain)
-						#else
-						cover
-							.accessibilityHidden(true)
-						#endif
-					} else {
-						Rectangle()
-							.fill(.black)
-							.frame(width: 30, height: 30)
-							.cornerRadius(CORNERRADIUS)
-					}
+		HStack(spacing: 4) {
+			if let track = queueInfo.currentItem {
+				HStack(spacing: 12) {
+					CoverButton(
+						url: track.getCoverUrl(session: session, resolution: 320),
+						largeUrl: track.getCoverUrl(session: session, resolution: 1280),
+						title: "\(track.title) – \(track.album.title)"
+					)
+					.frame(width: 52, height: 52)
+					.clipShape(.rect(cornerRadius: 14))
 					
-					VStack(alignment: .leading) {
-						HStack {
-							HStack(spacing: 4) {
-								Text("\(track.title)")
-								if let version = track.version {
-									Text(version)
-										.foregroundStyle(.secondary)
-										.layoutPriority(-1)
-								}
+					VStack(alignment: .leading, spacing: 1) {
+						HStack(spacing: 4) {
+							Text(track.title)
+								.fontWeight(.semibold)
+							if let version = track.version {
+								Text(version)
+									.foregroundStyle(.secondary)
+									.layoutPriority(-1)
 							}
-							Text(player.currentQualityString())
-								.fontWeight(.light)
-								.foregroundStyle(.orange)
-								.help("Current Quality")
-							Text(player.maxQualityString())
-								.fontWeight(.light)
-								.foregroundStyle(.secondary)
-								.help("Maximum available quality")
 						}
 						.help(trackToolTipString(for: track))
-						Text("\(track.artists.formArtistString()) – \(track.album.title)")
+						Text(track.artists.formArtistString())
+							.font(.callout)
 							.foregroundStyle(.secondary)
-							.help("\(track.artists.formArtistString()) – \(track.album.title)")
+							.help(track.artists.formArtistString())
+						Text(track.album.title)
+							.font(.caption)
+							.foregroundStyle(.secondary)
+							.help(track.album.title)
 					}
-					Spacer()
-						.layoutPriority(-1)
+					.lineLimit(1)
 				}
-			} else {
-				Spacer()
+				TrackFavoriteButton(track: track)
+				MoreMenu {
+					TrackContextMenu(track: track, session: session, player: player)
+				}
+			}
+			Spacer(minLength: 0)
+		}
+		.contentShape(.rect)
+		.contextMenu {
+			if let track = queueInfo.currentItem {
+				TrackContextMenu(track: track, session: session, player: player)
 			}
 		}
 	}
@@ -154,61 +171,49 @@ private struct PlaybackControls: View {
 	@Environment(QueueInfo.self) private var queueInfo
 	
 	var body: some View {
-		VStack(spacing: 8) {
-			HStack {
-				Button {
+		VStack(spacing: 2) {
+			HStack(spacing: 10) {
+				Button("Shuffle", systemImage: "shuffle") {
 					playbackInfo.shuffle.toggle()
-				} label: {
-					Image(systemName: "shuffle")
-						.foregroundStyle(playbackInfo.shuffle ? Color.accentColor : .primary)
-						.accessibilityLabel("Shuffle")
-						.accessibilityAddTraits(playbackInfo.shuffle ? .isSelected : [])
-						.help("Shuffle")
 				}
-				.buttonStyle(.plain)
+				.foregroundStyle(playbackInfo.shuffle ? Color.playingHighlight : .secondary)
+				.accessibilityAddTraits(playbackInfo.shuffle ? .isSelected : [])
+				.help("Shuffle")
 				Group {
-					Button {
+					Button("Previous", systemImage: "backward.fill") {
 						player.previous()
-					} label: {
-						Image(systemName: "backward.fill")
 					}
-					if playbackInfo.playing {
-						Button {
-							player.pause()
-						} label: {
-							Image(systemName: "pause.fill")
-						}
-					} else {
-						Button {
-							player.play()
-						} label: {
-							Image(systemName: "play.fill")
-						}
+					Button(playbackInfo.playing ? "Pause" : "Play", systemImage: playbackInfo.playing ? "pause.fill" : "play.fill") {
+						player.togglePlay()
 					}
-					Button {
+					.font(.title)
+					.buttonStyle(.icon(size: 38))
+					Button("Next", systemImage: "forward.fill") {
 						player.next()
-					} label: {
-						Image(systemName: "forward.fill")
 					}
 				}
-				.buttonStyle(.plain)
+				.font(.title3)
 				.disabled(queueInfo.queue.isEmpty)
-				Button {
+				Button("Repeat", systemImage: playbackInfo.repeatState == .single ? "repeat.1" : "repeat") {
 					player.playbackInfo.repeatState = player.playbackInfo.repeatState.next()
 					logger.debug("Repeat: \(String(describing: player.playbackInfo.repeatState))")
-				} label: {
-					Image(systemName: playbackInfo.repeatState == .single ? "repeat.1" : "repeat")
-						.foregroundStyle(playbackInfo.repeatState == .off ? .primary : Color.accentColor)
-						.accessibilityLabel("Repeat")
-						.accessibilityValue(repeatStateAccessibilityValue)
-						.help("Repeat")
 				}
-				.buttonStyle(.plain)
+				.foregroundStyle(playbackInfo.repeatState == .off ? .secondary : Color.playingHighlight)
+				.accessibilityValue(repeatStateAccessibilityValue)
+				.help("Repeat")
 			}
-			.frame(maxWidth: .infinity)
-			ProgressBar(player: player)
-				.opacity(queueInfo.queue.isEmpty ? 0.5 : 1)
-				.disabled(queueInfo.queue.isEmpty)
+			.buttonStyle(.icon())
+			HStack(spacing: 8) {
+				Text(playbackInfo.elapsedTime)
+					.frame(minWidth: 32, alignment: .trailing)
+				ProgressBar(player: player)
+				Text(playbackInfo.totalTime)
+					.frame(minWidth: 32, alignment: .leading)
+			}
+			.font(.caption.monospacedDigit())
+			.foregroundStyle(.secondary)
+			.opacity(queueInfo.queue.isEmpty ? 0.5 : 1)
+			.disabled(queueInfo.queue.isEmpty)
 		}
 	}
 	
@@ -217,6 +222,38 @@ private struct PlaybackControls: View {
 		case .off: "Off"
 		case .all: "All"
 		case .single: "One"
+		}
+	}
+}
+
+/// The current quality, followed by the best one available if that's different
+private struct QualityPill: View {
+	let player: Player
+	
+	var body: some View {
+		let current = player.currentQualityString()
+		let maximum = player.maxQualityString()
+		let hasHigherMaximum = !maximum.isEmpty && maximum != current
+		
+		if !current.isEmpty {
+			HStack(spacing: 5) {
+				Text(current)
+					.fontWeight(.semibold)
+				if hasHigherMaximum {
+					Text(maximum)
+						.opacity(0.75)
+				}
+			}
+			.font(.caption)
+			.lineLimit(1)
+			.foregroundStyle(Color.qualityForeground)
+			.padding(.horizontal, 12)
+			.frame(height: 28)
+			.background(Color.qualityBackground, in: .capsule)
+			.help(hasHigherMaximum ? "Current quality: \(current)\nMaximum available quality: \(maximum)" : "Current quality: \(current)")
+			.accessibilityElement()
+			.accessibilityLabel("Audio Quality")
+			.accessibilityValue(hasHigherMaximum ? "\(current), up to \(maximum)" : current)
 		}
 	}
 }
@@ -282,10 +319,11 @@ private struct ProgressBar: View {
 	}
 	
 	private var timeInfo: String {
+		let times = playbackInfo.totalTime.isEmpty ? "" : "\(playbackInfo.elapsedTime) / \(playbackInfo.totalTime)"
 		guard showsLoading else {
-			return playbackInfo.playbackTimeInfo
+			return times
 		}
-		return playbackInfo.playbackTimeInfo.isEmpty ? "Loading" : "\(playbackInfo.playbackTimeInfo) (Loading)"
+		return times.isEmpty ? "Loading" : "\(times) (Loading)"
 	}
 }
 

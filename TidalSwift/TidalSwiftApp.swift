@@ -121,11 +121,12 @@ final class TidalSwiftAppModel {
 	private var isTerminating = false
 	
 	#if canImport(AppKit)
-	private var lyricsViewController: NSWindowController?
-	private var queueViewController: NSWindowController?
 	private var viewHistoryViewController: NSWindowController?
 	private var playbackHistoryViewController: NSWindowController?
 	#endif
+	
+	/// The panel next to the page, if open
+	var sidePanel: SidePanel?
 	
 	@ObservationIgnored private var saveTask: Task<Void, Never>?
 	
@@ -278,40 +279,6 @@ final class TidalSwiftAppModel {
 	// MARK: Secondary Windows
 	
 	private func initSecondaryWindows() {
-		lyricsViewController = ResizableWindowControllerFactory.create(rootView:
-			LyricsView(session: session, player: player)
-				.environment(viewState)
-				.environment(offline)
-				.environment(favoritesState)
-				.environment(player.queueInfo)
-				.environment(player.playbackInfo),
-			autosaveName: "Lyrics"
-		)
-		lyricsViewController?.window?.title = "Lyrics"
-		// Occlusion also covers a closed, minimized or hidden window
-		_ = NotificationCenter.default.addObserver(
-			forName: NSWindow.didChangeOcclusionStateNotification,
-			object: lyricsViewController?.window,
-			queue: .main
-		) { [weak self] notification in
-			let window = notification.object as? NSWindow
-			// Safe because the observer asks for delivery on the main queue
-			MainActor.assumeIsolated {
-				self?.player.setLyricsFollowing(enabled: window?.occlusionState.contains(.visible) ?? false)
-			}
-		}
-		
-		queueViewController = ResizableWindowControllerFactory.create(rootView:
-			QueueView(session: session, player: player)
-				.environment(viewState)
-				.environment(offline)
-				.environment(favoritesState)
-				.environment(player.queueInfo)
-				.environment(playlistEditingValues),
-			autosaveName: "Queue"
-		)
-		queueViewController?.window?.title = "Queue"
-		
 		viewHistoryViewController = ResizableWindowControllerFactory.create(rootView:
 			ViewHistoryView()
 				.environment(viewState)
@@ -334,18 +301,8 @@ final class TidalSwiftAppModel {
 	}
 	
 	private func closeAllSecondaryWindows() {
-		lyricsViewController?.close()
-		queueViewController?.close()
 		viewHistoryViewController?.close()
 		playbackHistoryViewController?.close()
-	}
-	
-	func showLyricsWindow() {
-		lyricsViewController?.showWindow(nil)
-	}
-	
-	func showQueueWindow() {
-		queueViewController?.showWindow(nil)
 	}
 	
 	func showPlaybackHistoryWindow() {
@@ -356,6 +313,13 @@ final class TidalSwiftAppModel {
 		viewHistoryViewController?.showWindow(nil)
 	}
 	#endif
+	
+	// MARK: Side Panel
+	
+	/// Shows the panel, or closes it if it's already showing
+	func toggle(_ panel: SidePanel) {
+		sidePanel = sidePanel == panel ? nil : panel
+	}
 	
 	// MARK: Persisting
 	
@@ -749,6 +713,7 @@ final class TidalSwiftAppModel {
 		closeAllSecondaryWindows()
 		#endif
 		player.clearQueue()
+		sidePanel = nil
 		session.logout()
 		// The library only removes its own data, so this clears the app's settings, caches and offline database
 		if let domain = Bundle.main.bundleIdentifier {
@@ -777,7 +742,7 @@ final class TidalSwiftAppModel {
 
 private struct TidalSwiftCommands: Commands {
 	let appModel: TidalSwiftAppModel
-	@FocusedValue(\.searchFieldFocus) private var searchFieldFocus
+	@FocusedValue(\.searchField) private var searchField
 	@AppStorage(TidalSwiftAppModel.checksForUpdatesAutomaticallyKey) private var checksForUpdatesAutomatically = true
 	
 	/// Only the Hi-Res login gets Max and the Low qualities, so without it they stay visible, but disabled
@@ -982,17 +947,23 @@ private struct TidalSwiftCommands: Commands {
 			}
 		}
 		
+		SidebarCommands()
+		
+		CommandGroup(after: .sidebar) {
+			Button(appModel.sidePanel == .lyrics ? "Hide Lyrics" : "Show Lyrics") {
+				appModel.toggle(.lyrics)
+			}
+			.keyboardShortcut("l", modifiers: .command)
+			Button(appModel.sidePanel == .queue ? "Hide Queue" : "Show Queue") {
+				appModel.toggle(.queue)
+			}
+			.keyboardShortcut("p", modifiers: .command)
+			Divider()
+		}
+		
 		#if canImport(AppKit)
 		CommandGroup(after: .windowArrangement) {
 			Divider()
-			Button("Lyrics") {
-				appModel.showLyricsWindow()
-			}
-			.keyboardShortcut("l", modifiers: .command)
-			Button("Queue") {
-				appModel.showQueueWindow()
-			}
-			.keyboardShortcut("p", modifiers: .command)
 			Button("Playback History") {
 				appModel.showPlaybackHistoryWindow()
 			}
@@ -1006,10 +977,10 @@ private struct TidalSwiftCommands: Commands {
 		
 		CommandGroup(after: .textEditing) {
 			Button("Find") {
-				searchFieldFocus?.wrappedValue = true
+				searchField?.focus()
 			}
 			.keyboardShortcut("f", modifiers: .command)
-			.disabled(searchFieldFocus == nil)
+			.disabled(searchField == nil)
 		}
 		
 		CommandGroup(after: .newItem) {

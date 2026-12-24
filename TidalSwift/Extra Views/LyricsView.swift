@@ -32,27 +32,20 @@ struct LyricsView: View {
 	var body: some View {
 		let activeLine = playbackInfo.activeLyricsLine
 		ScrollViewReader { proxy in
-			ScrollView {
-				VStack(alignment: .leading) {
-					if let track = track {
-						HStack {
-							Text(track.title)
-								.font(.title)
-								.padding(.bottom)
-							Spacer(minLength: 0)
-							if loadingState == .successful, syncedLines != nil {
-								Text("LIVE")
-									.font(.caption.bold())
-									.foregroundStyle(.white)
-									.padding(.horizontal, 6)
-									.padding(.vertical, 2)
-									.background(.red, in: Capsule())
-									.padding(.bottom)
-							}
-						}
-						Text(track.artists.formArtistString())
-							.font(.headline)
-							.padding(.bottom)
+			VStack(spacing: 0) {
+				SidePanelHeader(title: track?.title ?? "Lyrics", subtitle: track?.artists.formArtistString()) {
+					if loadingState == .successful, syncedLines != nil {
+						Text("LIVE")
+							.font(.caption.bold())
+							.foregroundStyle(.white)
+							.padding(.horizontal, 6)
+							.padding(.vertical, 2)
+							.background(.red, in: Capsule())
+							.padding(.trailing, 4)
+					}
+				}
+				ScrollView {
+					VStack(alignment: .leading) {
 						if loadingState == .successful, let lyrics = lyrics {
 							Group {
 								if let syncedLines {
@@ -89,23 +82,19 @@ struct LyricsView: View {
 									Text("Copy")
 								}
 							}
+						} else if track == nil {
+							Text("No track")
+								.foregroundStyle(.secondary)
 						} else if loadingState == .loading {
 							FullscreenLoadingSpinner(.loading)
 						} else {
 							Text("No Lyrics available")
 								.foregroundStyle(.secondary)
 						}
-					} else {
-						HStack {
-							Text("No track")
-								.font(.title)
-								.padding(.bottom)
-							Spacer(minLength: 0)
-						}
 					}
-					Spacer(minLength: 0)
+					.frame(maxWidth: .infinity, alignment: .leading)
+					.padding(EdgeInsets(top: 4, leading: 18, bottom: 18, trailing: 18))
 				}
-				.padding()
 			}
 			.onChange(of: activeLine) {
 				if let activeLine, !fullyVisibleLines.contains(activeLine) {
@@ -115,6 +104,7 @@ struct LyricsView: View {
 				}
 			}
 		}
+		.modifier(LyricsFollowing(player: player))
 		.task(id: queueInfo.queue) {
 			await fetchLyrics()
 		}
@@ -141,6 +131,40 @@ struct LyricsView: View {
 	}
 }
 
+/// Follows the synced lyrics only while they're visible
+private struct LyricsFollowing: ViewModifier {
+	let player: Player
+	
+	@Environment(ViewState.self) private var viewState
+	
+	func body(content: Content) -> some View {
+		content
+			.task {
+				#if canImport(AppKit)
+				// Occlusion also covers a minimized or hidden window
+				let changes = NotificationCenter.default
+					.notifications(named: NSWindow.didChangeOcclusionStateNotification, object: viewState.window)
+					.map { _ in }
+				updateFollowing()
+				for await _ in changes {
+					updateFollowing()
+				}
+				#else
+				player.setLyricsFollowing(enabled: true)
+				#endif
+			}
+			.onDisappear {
+				player.setLyricsFollowing(enabled: false)
+			}
+	}
+	
+	#if canImport(AppKit)
+	private func updateFollowing() {
+		player.setLyricsFollowing(enabled: viewState.window?.occlusionState.contains(.visible) ?? true)
+	}
+	#endif
+}
+
 // Separate view, so SwiftUI only re-evaluates the lines whose state changed
 private struct SyncedLyricsLineView: View {
 	let line: SyncedLyricsLine
@@ -149,7 +173,10 @@ private struct SyncedLyricsLineView: View {
 	var body: some View {
 		// An empty line would collapse, but it marks a break in the song
 		Text(line.text.isEmpty ? " " : line.text)
+			.font(.title3)
 			.fontWeight(isActive ? .bold : .regular)
+			.foregroundStyle(isActive ? .primary : .secondary)
+			.padding(.vertical, 3)
 			.frame(maxWidth: .infinity, alignment: .leading)
 			.contentShape(Rectangle())
 	}

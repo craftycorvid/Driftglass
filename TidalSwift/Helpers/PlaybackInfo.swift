@@ -12,7 +12,9 @@ import TidalSwiftLib
 @Observable
 final class PlaybackInfo {
 	var fraction: CGFloat = 0.0
-	var playbackTimeInfo: String = "0:00 / 0:00"
+	/// Empty while the current track's duration isn't known, like the total time
+	var elapsedTime: String = "0:00"
+	var totalTime: String = "0:00"
 	var activeLyricsLine: Int? // Only kept up to date while lyrics following is enabled
 	var playing: Bool = false
 	var loading = false // Fetching the stream or buffering
