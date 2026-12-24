@@ -27,19 +27,15 @@ struct AsyncImage: View {
 	@State private var task: Task<Void, Never>? = nil
 	@State private var phase: Phase = .empty
 	
-	@Environment(\.colorScheme) private var colorScheme
-	
 	var body: some View {
 		Group {
 			switch phase {
 			case .success(let image): image.resizable().scaledToFit()
-			case .failure: Rectangle()
-			case .empty: Rectangle()
+			case .failure: Rectangle().fill(.quaternary)
+			case .empty: Rectangle().fill(.quaternary)
 					.overlay {
-						// The rectangle is filled with the primary color, so the spinner needs the opposite color scheme to be visible on it
 						ProgressView()
 							.controlSize(.small)
-							.environment(\.colorScheme, colorScheme == .dark ? .light : .dark)
 					}
 			}
 		}
