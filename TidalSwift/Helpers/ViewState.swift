@@ -104,6 +104,8 @@ final class ViewState {
 	@ObservationIgnored var cache: ViewCache
 	
 	@ObservationIgnored var searchTerm: String = ""
+	/// Kept here, so going back to the results shows the same category
+	var searchCategory: SearchCategory = .topResults
 	var newReleasesIncludeEps: Bool = false
 	var stack: [TidalSwiftView] = [] { didSet { hasUnsavedChanges = true } }
 	var history: [TidalSwiftView] = []
