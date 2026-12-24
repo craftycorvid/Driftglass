@@ -87,7 +87,7 @@ struct LoginView: View {
 			VStack(spacing: 16) {
 				Image("Icon")
 				Text("TidalSwift")
-					.font(.largeTitle)
+					.font(.largeTitle.bold())
 				
 				if let kind {
 					flow(for: kind)
@@ -115,7 +115,7 @@ struct LoginView: View {
 	private var choice: some View {
 		VStack(spacing: 12) {
 			Text("Choose a Login")
-				.font(.title2)
+				.font(.title2.bold())
 			
 			HStack(alignment: .top, spacing: 12) {
 				ForEach(LoginKind.allCases, id: \.self) { kind in
@@ -129,7 +129,7 @@ struct LoginView: View {
 					}
 					.padding()
 					.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-					.background(RoundedRectangle(cornerRadius: 8).strokeBorder(.separator))
+					.background(RoundedRectangle(cornerRadius: 14).strokeBorder(.separator))
 				}
 			}
 			.fixedSize(horizontal: false, vertical: true)
@@ -178,7 +178,7 @@ struct LoginView: View {
 	private func flow(for kind: LoginKind) -> some View {
 		VStack(spacing: 12) {
 			Text(loginInfo.addingKind == nil ? "\(kind.name) Login" : "Add \(kind.name) Login")
-				.font(.title2)
+				.font(.title2.bold())
 			
 			description(of: kind, isAdding: loginInfo.addingKind != nil)
 				.frame(maxWidth: .infinity, alignment: .leading)

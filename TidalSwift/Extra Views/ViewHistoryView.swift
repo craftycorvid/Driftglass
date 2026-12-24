@@ -17,7 +17,7 @@ struct ViewHistoryView: View {
 			VStack(alignment: .leading) {
 				HStack {
 					Text("View History")
-						.font(.title)
+						.font(.title2.bold())
 						.padding(.bottom)
 					Spacer(minLength: 5)
 					VStack {

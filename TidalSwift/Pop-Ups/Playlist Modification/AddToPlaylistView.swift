@@ -38,6 +38,7 @@ struct AddToPlaylistView: View {
 			VStack {
 				if let playlists = playlists {
 					Text(itemCountString)
+						.font(.headline)
 					Picker("Playlist", selection: $selectedPlaylist) {
 						ForEach(playlists) { playlist in
 							Text(playlist.title).tag(playlist.uuid)

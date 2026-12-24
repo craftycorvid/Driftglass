@@ -28,6 +28,7 @@ struct EditPlaylistView: View {
 		VStack {
 			if let playlist = playlistEditingValues.playlist {
 				Text("Edit \(playlist.title)")
+					.font(.headline)
 				TextField("New Playlist", text: $playlistTitle)
 					.onAppear {
 						playlistTitle = playlist.title

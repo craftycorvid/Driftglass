@@ -23,12 +23,11 @@ struct AccountInfoView: View {
 					HStack {
 						VStack {
 							Text("User")
-								.font(.title)
+								.font(.title2.bold())
 							if let pictureUrl = user.pictureUrl(session: session, resolution: 210) {
 								AsyncImage(url: pictureUrl)
 								.frame(width: 100, height: 100)
-								.cornerRadius(CORNERRADIUS)
-								.shadow(radius: SHADOWRADIUS, y: SHADOWY)
+								.clipShape(.circle)
 								.accessibilityHidden(true)
 							}
 							UserInfoView(user: user, session: session)
@@ -38,7 +37,7 @@ struct AccountInfoView: View {
 						Divider()
 						VStack {
 							Text("Subscription")
-								.font(.title)
+								.font(.title2.bold())
 							SubscriptionInfoView(subscription: subscription)
 							Spacer(minLength: 0)
 						}

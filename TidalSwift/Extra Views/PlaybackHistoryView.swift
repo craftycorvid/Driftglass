@@ -20,7 +20,7 @@ struct PlaybackHistoryView: View {
 			VStack(alignment: .leading) {
 				HStack {
 					Text("Playback History")
-						.font(.title)
+						.font(.title2.bold())
 						.padding(.bottom)
 					Spacer(minLength: 5)
 					VStack {

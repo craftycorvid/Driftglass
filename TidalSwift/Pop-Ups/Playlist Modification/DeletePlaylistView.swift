@@ -23,6 +23,7 @@ struct DeletePlaylistView: View {
 		VStack {
 			if let playlist = playlistEditingValues.playlist {
 				Text("Delete \(playlist.title)?")
+					.font(.headline)
 				
 				HStack {
 					Button {

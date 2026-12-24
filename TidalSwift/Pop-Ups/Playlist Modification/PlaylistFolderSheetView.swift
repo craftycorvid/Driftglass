@@ -28,19 +28,23 @@ struct PlaylistFolderSheetView: View {
 			switch sheet {
 			case .newFolder:
 				Text("New Folder")
+					.font(.headline)
 				TextField("Folder Name", text: $name)
 			case .newPlaylist:
 				Text("New Playlist")
+					.font(.headline)
 				TextField("Playlist Name", text: $name)
 				TextField("Optional Playlist Description", text: $playlistDescription)
 			case let .rename(folder):
 				Text("Rename \(folder.name)")
+					.font(.headline)
 				TextField("Folder Name", text: $name)
 					.onAppear {
 						name = folder.name
 					}
 			case let .delete(folder):
 				Text("Delete \(folder.name)?")
+					.font(.headline)
 				Text("Its playlists and folders move to the top level.")
 					.foregroundStyle(.secondary)
 			}

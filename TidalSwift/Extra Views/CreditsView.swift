@@ -22,7 +22,7 @@ struct CreditsView: View {
 			VStack(alignment: .leading) {
 				HStack {
 					Text("Credits")
-						.font(.title)
+						.font(.title2.bold())
 						.padding(.bottom)
 					Spacer(minLength: 0)
 				}

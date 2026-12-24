@@ -24,7 +24,7 @@ struct ArtistBioView: View {
 			VStack(alignment: .leading) {
 				HStack {
 					Text(artist.name)
-						.font(.title)
+						.font(.title2.bold())
 						.padding(.bottom)
 					Spacer(minLength: 0)
 				}
