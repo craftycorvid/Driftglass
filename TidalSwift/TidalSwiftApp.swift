@@ -62,7 +62,7 @@ struct TidalSwiftApp: App {
 				}
 				Button("Cancel", role: .cancel) {}
 			} message: {
-				Text("This deletes all offline tracks, albums, playlists and videos from this Mac and stops keeping your favorites offline.")
+				Text("This deletes all offline tracks, albums, playlists and videos from this Mac and stops keeping the tracks in your collection offline.")
 			}
 		}
 		.commands {
@@ -790,12 +790,12 @@ private struct TidalSwiftCommands: Commands {
 			.disabled(!appModel.hasCurrentTrack)
 				
 				if appModel.trackIsFavorite {
-					Button("Remove from Favorites") {
+					Button("Remove from My Collection") {
 						appModel.removeCurrentTrackFromFavorites()
 					}
 					.disabled(!appModel.hasCurrentTrack)
 				} else {
-					Button("Add to Favorites") {
+					Button("Add to My Collection") {
 						appModel.addCurrentTrackToFavorites()
 					}
 					.disabled(!appModel.hasCurrentTrack)
@@ -807,12 +807,12 @@ private struct TidalSwiftCommands: Commands {
 			.disabled(!appModel.hasCurrentTrack)
 				
 				if appModel.albumIsFavorite {
-					Button("Remove Album from Favorites") {
+					Button("Remove Album from My Collection") {
 						appModel.removeCurrentAlbumFromFavorites()
 					}
 					.disabled(!appModel.hasCurrentTrack)
 				} else {
-					Button("Add Album to Favorites") {
+					Button("Add Album to My Collection") {
 						appModel.addCurrentAlbumToFavorites()
 					}
 					.disabled(!appModel.hasCurrentTrack)

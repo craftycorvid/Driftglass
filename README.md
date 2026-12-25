@@ -81,7 +81,7 @@ It even goes a step further. You can download music to your hard drive and do wi
 
 ![Search](README.assets/Search.png)
 
-### Favorites
+### Collection
 
 ![Playlists](README.assets/Playlists.png)
 

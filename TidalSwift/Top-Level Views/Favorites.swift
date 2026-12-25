@@ -65,7 +65,7 @@ struct FavoritePlaylists: View {
 			.frame(maxWidth: .infinity, alignment: .leading)
 			.padding(PAGEPADDING)
 		}
-		.pageTitle(folder?.name ?? "Favorite Playlists", subtitle: content.map { subtitle(folders: $0.folders.count, playlists: $0.playlists.count) } ?? "")
+		.pageTitle(folder?.name ?? "Playlists", subtitle: content.map { subtitle(folders: $0.folders.count, playlists: $0.playlists.count) } ?? "")
 		.toolbar {
 			toolbar
 		}
@@ -74,7 +74,7 @@ struct FavoritePlaylists: View {
 	/// The folder's path, whose levels go back to them
 	private func path(to folder: PlaylistFolder) -> some View {
 		HStack(spacing: 6) {
-			Button("Favorite Playlists") {
+			Button("Playlists") {
 				viewState.show(folder: nil)
 			}
 			ForEach(folderItems?.path(to: folder.id).dropLast() ?? []) { parent in
@@ -157,7 +157,7 @@ struct FavoriteAlbums: View {
 				.padding(PAGEPADDING)
 			}
 		}
-		.pageTitle("Favorite Albums", subtitle: viewState.stack.last?.albums.map { countText($0.count, "Album") } ?? "")
+		.pageTitle("Albums", subtitle: viewState.stack.last?.albums.map { countText($0.count, "Album") } ?? "")
 		.toolbar {
 			ToolbarItem {
 				SortMenu(sorting: $sortingState.favoriteAlbumSorting, reversed: $sortingState.favoriteAlbumReversed, options: [
@@ -195,7 +195,7 @@ struct FavoriteTracks: View {
 				.padding(.vertical, PAGEPADDING)
 			}
 		}
-		.pageTitle("Favorite Tracks", subtitle: viewState.stack.last?.tracks.map { countText($0.count, "Track") } ?? "")
+		.pageTitle("Tracks", subtitle: viewState.stack.last?.tracks.map { countText($0.count, "Track") } ?? "")
 		.toolbar {
 			ToolbarItem {
 				Button("Available Offline", systemImage: saveFavoritesOffline ? "arrow.down.circle.fill" : "arrow.down.circle") {
@@ -238,7 +238,7 @@ struct FavoriteVideos: View {
 				.padding(PAGEPADDING)
 			}
 		}
-		.pageTitle("Favorite Videos", subtitle: viewState.stack.last?.videos.map { countText($0.count, "Video") } ?? "")
+		.pageTitle("Videos", subtitle: viewState.stack.last?.videos.map { countText($0.count, "Video") } ?? "")
 		.toolbar {
 			ToolbarItem {
 				SortMenu(sorting: $sortingState.favoriteVideoSorting, reversed: $sortingState.favoriteVideoReversed, options: [
@@ -270,7 +270,7 @@ struct FavoriteArtists: View {
 				.padding(PAGEPADDING)
 			}
 		}
-		.pageTitle("Favorite Artists", subtitle: viewState.stack.last?.artists.map { countText($0.count, "Artist") } ?? "")
+		.pageTitle("Artists", subtitle: viewState.stack.last?.artists.map { countText($0.count, "Artist") } ?? "")
 		.toolbar {
 			ToolbarItem {
 				SortMenu(sorting: $sortingState.favoriteArtistSorting, reversed: $sortingState.favoriteArtistReversed, options: [

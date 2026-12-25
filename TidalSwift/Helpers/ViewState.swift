@@ -35,6 +35,24 @@ enum ViewType: String, Codable {
 	case playlistFolder = "Playlist Folder"
 	case mix = "Mix"
 	
+	/// The name shown for the page. The raw value is part of the saved history, so it has to stay the same.
+	var title: String {
+		switch self {
+		case .favoriteArtists:
+			"Artists"
+		case .favoriteAlbums:
+			"Albums"
+		case .favoritePlaylists:
+			"Playlists"
+		case .favoriteTracks:
+			"Tracks"
+		case .favoriteVideos:
+			"Videos"
+		default:
+			rawValue
+		}
+	}
+	
 	/// Whether it's a page of the Offline section
 	var isOffline: Bool {
 		switch self {

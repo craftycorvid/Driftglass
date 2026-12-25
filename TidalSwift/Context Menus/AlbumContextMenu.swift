@@ -74,7 +74,7 @@ struct AlbumContextMenu: View {
 							}
 						}
 					} label: {
-						Text("Remove from Favorites")
+						Text("Remove from My Collection")
 					}
 				} else {
 					Button {
@@ -83,7 +83,7 @@ struct AlbumContextMenu: View {
 							await favoritesState.addAlbum(albumId: album.id)
 						}
 					} label: {
-						Text("Add to Favorites")
+						Text("Add to My Collection")
 					}
 				}
 				if album.streamReady ?? false {

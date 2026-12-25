@@ -70,7 +70,7 @@ struct VideoContextMenu: View {
 							}
 						}
 					} label: {
-						Text("Remove from Favorites")
+						Text("Remove from My Collection")
 					}
 				} else {
 					Button {
@@ -79,7 +79,7 @@ struct VideoContextMenu: View {
 							await favoritesState.addVideo(videoId: video.id)
 						}
 					} label: {
-						Text("Add to Favorites")
+						Text("Add to My Collection")
 					}
 				}
 				if video.streamReady {

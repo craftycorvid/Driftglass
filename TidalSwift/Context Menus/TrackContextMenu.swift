@@ -86,7 +86,7 @@ struct TrackContextMenu: View {
 							}
 						}
 					} label: {
-						Text("Remove from Favorites")
+						Text("Remove from My Collection")
 					}
 				} else {
 					Button {
@@ -98,7 +98,7 @@ struct TrackContextMenu: View {
 							}
 						}
 					} label: {
-						Text("Add to Favorites")
+						Text("Add to My Collection")
 					}
 				}
 				if track.streamReady {

@@ -71,7 +71,7 @@ struct PlaylistContextMenu: View {
 								await favoritesState.removePlaylist(playlistId: playlist.uuid)
 							}
 						} label: {
-							Text("Remove from Favorites")
+							Text("Remove from My Collection")
 						}
 					} else {
 						Button {
@@ -80,7 +80,7 @@ struct PlaylistContextMenu: View {
 								await favoritesState.addPlaylist(playlistId: playlist.uuid)
 							}
 						} label: {
-							Text("Add to Favorites")
+							Text("Add to My Collection")
 						}
 					}
 				}

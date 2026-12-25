@@ -22,7 +22,7 @@ struct FavoriteButton: View {
 	@Environment(ViewState.self) private var viewState
 	
 	var body: some View {
-		Button("Favorite", systemImage: isFavorite ? "heart.fill" : "heart") {
+		Button("My Collection", systemImage: isFavorite ? "heart.fill" : "heart") {
 			Task {
 				logger.debug("\(isFavorite ? "Remove from Favorites" : "Add to Favorites")")
 				if await (isFavorite ? remove() : add()) {
@@ -31,7 +31,7 @@ struct FavoriteButton: View {
 			}
 		}
 		.accessibilityAddTraits(isFavorite ? .isSelected : [])
-		.help(isFavorite ? "Remove from Favorites" : "Add to Favorites")
+		.help(isFavorite ? "Remove from My Collection" : "Add to My Collection")
 	}
 }
 

@@ -49,7 +49,7 @@ struct ArtistContextMenu: View {
 							}
 						}
 					} label: {
-						Text("Remove from Favorites")
+						Text("Remove from My Collection")
 					}
 				} else {
 					Button {
@@ -58,7 +58,7 @@ struct ArtistContextMenu: View {
 							await favoritesState.addArtist(artistId: artist.id)
 						}
 					} label: {
-						Text("Add to Favorites")
+						Text("Add to My Collection")
 					}
 				}
 			}
