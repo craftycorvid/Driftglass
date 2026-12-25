@@ -10,23 +10,29 @@ import SwiftUI
 
 extension ButtonStyle where Self == HoverLinkButtonStyle {
 	/// Looks like a text link, underlined on hover
-	static var hoverLink: HoverLinkButtonStyle { .init() }
+	static var hoverLink: HoverLinkButtonStyle { .init(color: AnyShapeStyle(.link)) }
+	
+	/// Looks like the text around it, underlined on hover
+	static var plainHoverLink: HoverLinkButtonStyle { .init(color: AnyShapeStyle(.foreground)) }
 }
 
 struct HoverLinkButtonStyle: ButtonStyle {
+	let color: AnyShapeStyle
+	
 	func makeBody(configuration: Configuration) -> some View {
-		HoverLinkLabel(configuration: configuration)
+		HoverLinkLabel(configuration: configuration, color: color)
 	}
 }
 
 private struct HoverLinkLabel: View {
 	let configuration: ButtonStyleConfiguration
+	let color: AnyShapeStyle
 	
 	@State private var isHovered = false
 	
 	var body: some View {
 		configuration.label
-			.foregroundStyle(.link)
+			.foregroundStyle(color)
 			.underline(isHovered)
 			.opacity(configuration.isPressed ? 0.7 : 1)
 			.contentShape(Rectangle())

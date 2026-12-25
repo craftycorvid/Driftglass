@@ -50,7 +50,7 @@ struct AlbumView: View {
 				title: album.title
 			)
 		} info: {
-			Text(album.artists?.formArtistString() ?? "")
+			ArtistLinks(artists: album.artists ?? album.artist.map { [$0] } ?? [])
 				.font(.title3)
 			HStack(spacing: 6) {
 				Text(details(of: album))
