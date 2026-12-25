@@ -49,6 +49,14 @@ struct TopDetailView: View {
 private struct SidebarView: View {
 	@Binding var selection: ViewType?
 	
+	@Environment(ViewState.self) private var viewState
+	@Environment(Offline.self) private var offline
+	
+	/// Stays while one of its pages is open, so removing the last item doesn't remove the selected row
+	private var showsOffline: Bool {
+		offline.hasContent || viewState.stack.contains { $0.viewType.isOffline }
+	}
+	
 	var body: some View {
 		List(selection: $selection) {
 			Section {
@@ -66,13 +74,15 @@ private struct SidebarView: View {
 			} header: {
 				SidebarHeader("Favorites")
 			}
-			Section {
-				Label("Playlists", systemImage: "music.note.list").tag(ViewType.offlinePlaylists)
-				Label("Albums", systemImage: "square.stack").tag(ViewType.offlineAlbums)
-				Label("Tracks", systemImage: "music.note").tag(ViewType.offlineTracks)
-				Label("Videos", systemImage: "play.rectangle").tag(ViewType.offlineVideos)
-			} header: {
-				SidebarHeader("Offline")
+			if showsOffline {
+				Section {
+					Label("Playlists", systemImage: "music.note.list").tag(ViewType.offlinePlaylists)
+					Label("Albums", systemImage: "square.stack").tag(ViewType.offlineAlbums)
+					Label("Tracks", systemImage: "music.note").tag(ViewType.offlineTracks)
+					Label("Videos", systemImage: "play.rectangle").tag(ViewType.offlineVideos)
+				} header: {
+					SidebarHeader("Offline")
+				}
 			}
 		}
 		.listStyle(.sidebar)

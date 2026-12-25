@@ -34,6 +34,16 @@ enum ViewType: String, Codable {
 	case playlist = "Playlist"
 	case playlistFolder = "Playlist Folder"
 	case mix = "Mix"
+	
+	/// Whether it's a page of the Offline section
+	var isOffline: Bool {
+		switch self {
+		case .offlineAlbums, .offlinePlaylists, .offlineTracks, .offlineVideos:
+			true
+		default:
+			false
+		}
+	}
 }
 
 struct TidalSwiftView: Codable, Equatable, Identifiable {

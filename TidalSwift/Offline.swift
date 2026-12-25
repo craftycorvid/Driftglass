@@ -38,6 +38,11 @@ public final class OfflineDB {
 		return (videos + playlistVideos).filter { seen.insert($0.id).inserted }
 	}
 	
+	/// Whether nothing was made available offline
+	var isEmpty: Bool {
+		favoriteTracks.isEmpty && albums.isEmpty && playlists.isEmpty && videos.isEmpty
+	}
+	
 	private(set) var favoriteTracks: [Track] = [] { // Used for Favorites
 		didSet {
 			updateTracks()
@@ -314,6 +319,10 @@ public final class Offline {
 	}
 	
 	// The following always show the goal state (planned), i.e., after all downloads have finished
+	public var hasContent: Bool {
+		!db.isEmpty
+	}
+	
 	public func numberOfOfflineTracks() async -> Int {
 		await db.tracks.count
 	}
