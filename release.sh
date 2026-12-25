@@ -1,11 +1,12 @@
 #!/bin/zsh
 # Releases the macOS app: checks that it compiles for macOS, iOS and visionOS, asks for the release
-# notes in the editor, archives and zips the app, tags and pushes, creates the GitHub release, adds
-# the release to the update feed, updates the Homebrew cask and installs the app to /Applications.
+# notes in the editor, archives the app, has Apple notarize it, zips it, tags and pushes, creates the
+# GitHub release, adds the release to the update feed, updates the Homebrew cask and installs the app
+# to /Applications.
 #
 # Usage: ./release.sh [--dry-run] [--prerelease] [--yes] [--notes <file>]
 #   --dry-run     Run the checks, builds, notes, archive and feed, show what would be published and
-#                 stop. Nothing is tagged, pushed, uploaded or installed.
+#                 stop. Nothing is notarized, tagged, pushed, uploaded or installed.
 #   --prerelease  Mark the GitHub release as a pre-release.
 #   -y, --yes     Answer yes to every question: publish without asking, quit a running Driftglass
 #                 to install the new version, and reopen the editor when the notes are incomplete.
@@ -15,6 +16,10 @@
 # it on main with a clean working copy. It needs gh (logged in), jq and a clone of
 # craftycorvid/homebrew-tap at ../homebrew-tap (or DRIFTGLASS_TAP_DIR). The update feed the app reads
 # is update-feed.json in this repo.
+#
+# Notarizing needs the team's Developer ID Application certificate in the keychain and a login for
+# Apple's notary service, stored once with:
+#   xcrun notarytool store-credentials driftglass-notary --team-id <team>
 
 set -euo pipefail
 setopt extendedglob
@@ -70,6 +75,7 @@ repo_url=https://github.com/$repo
 feed_file=update-feed.json
 tap=${DRIFTGLASS_TAP_DIR:-../homebrew-tap}
 cask=$tap/Casks/driftglass.rb
+notary_profile=driftglass-notary
 
 # MARK: Checks
 
@@ -109,6 +115,7 @@ setting() {
 version=$(setting MARKETING_VERSION)
 build=$(setting CURRENT_PROJECT_VERSION)
 min_os=$(setting MACOSX_DEPLOYMENT_TARGET)
+team=$(setting DEVELOPMENT_TEAM)
 [[ -n $version && -n $build && -n $min_os ]] || fail "Couldn't read the version, build and deployment target from the project."
 tag=$version-$build
 # The feed has three-part versions (0.17 is 0.17.0), the tags use MARKETING_VERSION as it is
@@ -130,6 +137,12 @@ print -r -- "Driftglass $version ($build), tag $tag, macOS $min_os or later"
 ! git rev-parse -q --verify "refs/tags/$tag" >/dev/null || fail "Tag $tag exists already. Bump the version first."
 remote_tag=$(git ls-remote --tags origin "refs/tags/$tag") || fail "Couldn't check the tags on GitHub."
 [[ -z $remote_tag ]] || fail "Tag $tag exists on GitHub already."
+
+# Checked early, as the builds take a while
+[[ $(security find-identity -v -p codesigning) == *"Developer ID Application: "*"($team)"* ]] || fail "There is no Developer ID Application certificate for the team $team in the keychain."
+if (( ! dry_run )); then
+	xcrun notarytool history --keychain-profile $notary_profile >/dev/null 2>&1 || fail "The notary service doesn't accept the login. Store it with: xcrun notarytool store-credentials $notary_profile --team-id $team"
+fi
 
 work=${TMPDIR:-/tmp}
 work=${work%/}/Driftglass-release-$tag
@@ -258,16 +271,67 @@ if ! xcodebuild -project Driftglass.xcodeproj -scheme Driftglass -configuration 
 	fi
 	fail "Archiving failed. Log: $log"
 fi
-app=$archive/Products/Applications/Driftglass.app
+print -r -- "Archive: $archive"
+
+# The archive is signed for development. Exporting signs it for distribution outside the App Store.
+export_dir=$work/export
+[[ -e $export_dir ]] && trash "$export_dir"
+export_options=$work/export-options.plist
+cat >|$export_options <<-EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>method</key>
+	<string>developer-id</string>
+	<key>signingStyle</key>
+	<string>manual</string>
+	<key>signingCertificate</key>
+	<string>Developer ID Application</string>
+	<key>teamID</key>
+	<string>$team</string>
+</dict>
+</plist>
+EOF
+log=$work/export.log
+if ! xcodebuild -exportArchive -archivePath "$archive" -exportOptionsPlist "$export_options" -exportPath "$export_dir" >|$log 2>&1; then
+	grep -m 20 'error:' $log || true
+	fail "Exporting failed. Log: $log"
+fi
+app=$export_dir/Driftglass.app
 [[ $(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Contents/Info.plist") == $version ]] || fail "The archived app has the wrong version."
 [[ $(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$app/Contents/Info.plist") == $build ]] || fail "The archived app has the wrong build."
 codesign --verify --deep --strict "$app" || fail "The archived app's signature isn't valid."
+[[ $(codesign -dvv "$app" 2>&1) == *"Authority=Developer ID Application: "* ]] || fail "The exported app isn't signed with the Developer ID certificate."
 
 zip=$work/Driftglass.zip
-[[ -e $zip ]] && trash "$zip"
-ditto -c -k --sequesterRsrc --keepParent "$app" "$zip"
+zip_app() {
+	[[ -e $zip ]] && trash "$zip"
+	ditto -c -k --sequesterRsrc --keepParent "$app" "$zip"
+}
+zip_app
+
+# MARK: Notarization
+
+if (( dry_run )); then
+	step "Skipping the notarization in a dry run"
+else
+	step "Notarizing, which usually takes a few minutes"
+	# Its exit code doesn't tell whether Apple accepted the app
+	result=$work/notarization.json
+	xcrun notarytool submit "$zip" --keychain-profile $notary_profile --wait --output-format json >|$result || fail "Couldn't submit the app to the notary service. Result: $result"
+	submission=$(jq -r '.id' "$result")
+	if [[ $(jq -r '.status' "$result") != Accepted ]]; then
+		xcrun notarytool log "$submission" --keychain-profile $notary_profile || true
+		fail "Apple didn't notarize the app."
+	fi
+	print -r -- "Accepted, submission $submission"
+	# Attaches the ticket, so macOS can check the app offline as well. That changes the app, so it's zipped again.
+	xcrun stapler staple -q "$app" || fail "Couldn't staple the ticket to the app."
+	spctl --assess --type execute "$app" || fail "Gatekeeper doesn't accept the app."
+	zip_app
+fi
 sha=$(shasum -a 256 "$zip" | cut -d ' ' -f 1)
-print -r -- "Archive: $archive"
 
 # MARK: Feed
 
@@ -315,11 +379,6 @@ write_cask() {
 
 	  app "Driftglass.app"
 
-	  # The app isn't notarized, so Gatekeeper would refuse to open it
-	  postflight_steps do
-	    run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{appdir}}/Driftglass.app"]
-	  end
-
 	  zap trash: "~/Library/Containers/boo.corvid.driftglass"
 	end
 	EOF
@@ -343,7 +402,7 @@ jq '.items[0]' "$feed"
 
 if (( dry_run )); then
 	step "Dry run: stopping before publishing"
-	print -r -- "A real run would now:"
+	print -r -- "A real run would have notarized the app, which changes its SHA-256, and would now:"
 	print -r -- "- tag HEAD as $tag and push main and the tag"
 	print -r -- "- create the GitHub release $tag with the zip"
 	print -r -- "- add the release to $feed_file, commit and push it"
@@ -397,7 +456,7 @@ if pgrep -xq Driftglass; then
 		! pgrep -xq Driftglass || fail "Driftglass didn't quit. Install it from $app by hand."
 	else
 		install=0
-		print -r -- "Skipped. The app is in $app."
+		print -r -- "Skipped. Install it from $repo_url/releases/tag/$tag."
 	fi
 fi
 if (( install )); then
