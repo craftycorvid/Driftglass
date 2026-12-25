@@ -1,10 +1,10 @@
 <img src="README.assets/Icon.png" alt="Icon" width="128">
 
-# TidalSwift
+# Driftglass
 
 Tidal Music Streaming Client for macOS with a Liquid Glass UI, written in Swift
 
-This is a fork of the original [TidalSwift](https://github.com/melgu/TidalSwift) by [Melvin Gundlach](https://github.com/melgu), started in December 2026 from version 1.3.3. It keeps the original's features and redesigns the interface with Liquid Glass: a floating player bar, a native sidebar and toolbar, and a side panel for the queue and lyrics. Liquid Glass needs macOS 26 or later, macOS 14 and 15 get a translucent look instead.
+Driftglass is a fork of [TidalSwift](https://github.com/melgu/TidalSwift) by [Melvin Gundlach](https://github.com/melgu), started in December 2026 from version 1.3.3. It keeps the original's features and redesigns the interface with Liquid Glass: a floating player bar, a native sidebar and toolbar, and a side panel for the queue and lyrics. Liquid Glass needs macOS 26 or later, macOS 14 and 15 get a translucent look instead.
 
 It supports all major features of the official Tidal app, including Hi-Res and Dolby Atmos, while adding additional ones, like New Releases, automatic Dark Mode, Downloads & Offline Playback – all while being only 1/10th the size of the official app.
 
@@ -15,32 +15,42 @@ It supports all major features of the official Tidal app, including Hi-Res and D
 
 The app is built on [TidalSwiftLib](https://github.com/melgu/TidalSwiftLib), Melvin's Swift library for the Tidal API.
 
-> [!IMPORTANT]
->
-> **New: TidalSwift for the terminal and for AI assistants** 🎉
->
-> [TidalSwiftCLI](https://github.com/melgu/TidalSwiftCLI) brings the `tidal` command line tool: search, new releases of your favorite artists, playlists, favorites and downloads, right from the terminal. It also runs as an MCP server, so AI assistants can search your library, edit playlists or answer questions like "What's the latest album of my favorite artist?".
->
-> **Now also on Linux** 🐧
->
-> `tidal` and its MCP server run on Linux too, on x86_64 and ARM, with any distribution: install it with [Homebrew](https://docs.brew.sh/Homebrew-on-Linux) (`brew install melgu/tap/tidalswift-cli`) or download it from the [releases](https://github.com/melgu/TidalSwiftCLI/releases/latest). The app itself is macOS only for now.
+Melvin also makes [TidalSwiftCLI](https://github.com/melgu/TidalSwiftCLI), a `tidal` command line tool and MCP server for macOS and Linux.
 
 
 
 ## Download
 
+> [!NOTE]
+>
+> The first Driftglass release isn't out yet. Until then, you can [build it yourself](#build-it-yourself).
+
 The easiest way is [Homebrew](https://brew.sh), which also takes care of the steps below:
 
 ```sh
-brew install --cask melgu/tap/tidalswift
+brew install --cask craftycorvid/tap/driftglass
 ```
 
-Or download the latest version [here](https://github.com/melgu/TidalSwift/releases).
-After downloading and unpacking the TidalSwift.zip, move the app to the Applications folder. Because the app is unsigned (I refuse to give current Apple money), you need to explicitly allow the app after the first start in the Privacy system settings. Alternatively, you can execute this:
+Or download the latest version [here](https://github.com/craftycorvid/Driftglass/releases).
+After downloading and unpacking the Driftglass.zip, move the app to the Applications folder. Because the app isn't notarized by Apple, you need to explicitly allow it after the first start in the Privacy & Security system settings. Alternatively, you can execute this:
 
 ```sh
-xattr -d com.apple.quarantine /Applications/TidalSwift.app
+xattr -d com.apple.quarantine /Applications/Driftglass.app
 ```
+
+Driftglass and TidalSwift can be installed side by side. Each has its own login, settings and offline library.
+
+### Build it yourself
+
+You need a current version of Xcode, and [Git LFS](https://git-lfs.com) for the icons and images.
+
+```sh
+git lfs install
+git clone https://github.com/craftycorvid/Driftglass.git
+open Driftglass/Driftglass.xcodeproj
+```
+
+In Xcode, choose your own team under Signing & Capabilities, then run the `Driftglass` scheme.
 
 
 
@@ -50,7 +60,7 @@ The artists, albums and covers in these screenshots are made up.
 
 ### New Releases
 
-Unlike the official Tidal app, TidalSwift can display new releases by your favorite artists.
+Unlike the official Tidal app, Driftglass can display new releases by your favorite artists.
 
 ![New Releases](README.assets/NewReleases.png)
 
@@ -106,7 +116,7 @@ It even goes a step further. You can download music to your hard drive and do wi
 
 ### Dark Mode
 
-TidalSwift obviously supports the macOS Dark Mode.
+Driftglass obviously supports the macOS Dark Mode.
 
 ![Artist View (Dark Mode)](README.assets/ArtistView-DarkMode.png)
 
@@ -118,4 +128,4 @@ TidalSwift obviously supports the macOS Dark Mode.
 
 ## License
 
-TidalSwift is licensed under the [GNU General Public License v3.0](LICENSE).
+Driftglass is licensed under the [GNU General Public License v3.0](LICENSE), like TidalSwift.
