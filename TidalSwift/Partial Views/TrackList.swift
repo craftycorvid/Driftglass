@@ -383,18 +383,11 @@ private struct TrackRow<Menu: View>: View {
 			}
 			.help(trackToolTipString)
 		} accessories: {
-			#if canImport(AppKit)
 			Button("Credits", systemImage: "c.circle") {
-				let controller = ResizableWindowControllerFactory.create(rootView:
-					CreditsView(session: session, track: track)
-						.environment(viewState)
-				)
-				controller.window?.title = "Credits – \(track.title)"
-				controller.showWindow(nil)
+				viewState.show(.trackCredits(track))
 			}
 			.buttonStyle(.icon())
 			.help("Credits")
-			#endif
 			TrackFavoriteButton(track: track)
 		} menu: {
 			menu

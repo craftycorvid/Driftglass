@@ -145,18 +145,13 @@ struct AlbumContextMenu: View {
 							Text("Cover")
 						}
 					}
+					#endif
 					Button {
 						logger.debug("Credits")
-						let controller = ResizableWindowControllerFactory.create(rootView:
-							CreditsView(session: session, album: album)
-								.environment(viewState)
-						)
-						controller.window?.title = "Credits – \(album.title)"
-						controller.showWindow(nil)
+						viewState.show(.albumCredits(album))
 					} label: {
 						Text("Credits")
 					}
-					#endif
 					if let url = album.url {
 						Button {
 							logger.debug("Share")

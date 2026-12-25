@@ -80,17 +80,10 @@ struct AlbumView: View {
 			OfflineButton(isOffline: isOffline, isWorking: cloudPressed && !isOffline) {
 				toggleOffline(album)
 			}
-			#if canImport(AppKit)
 			Button("Credits", systemImage: "c.circle") {
-				let controller = ResizableWindowControllerFactory.create(rootView:
-					CreditsView(session: session, album: album)
-						.environment(viewState)
-				)
-				controller.window?.title = "Credits – \(album.title)"
-				controller.showWindow(nil)
+				viewState.show(.albumCredits(album))
 			}
 			.help("Credits")
-			#endif
 			if let url = album.url {
 				ShareLink(item: url.tidalShareUrl, preview: SharePreview(album.title))
 					.help("Share")

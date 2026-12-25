@@ -137,6 +137,8 @@ final class ViewState {
 	var newReleasesIncludeEps: Bool = false
 	var stack: [TidalSwiftView] = [] { didSet { hasUnsavedChanges = true } }
 	var history: [TidalSwiftView] = []
+	/// The details shown in front of the page
+	var infoSheet: InfoSheet?
 	@ObservationIgnored var maxHistoryItems: Int = 100
 	
 	@ObservationIgnored var refreshTask: Task<Void, Never>?
@@ -209,6 +211,14 @@ final class ViewState {
 		}
 	}
 	
+	/// Opens the details in the main window, also for other windows like the playback history
+	func show(_ infoSheet: InfoSheet) {
+		self.infoSheet = infoSheet
+		#if canImport(AppKit)
+		window?.makeKeyAndOrderFront(nil)
+		#endif
+	}
+	
 	func pop() {
 		stack.removeLast()
 		refreshCurrentView()
@@ -239,6 +249,7 @@ final class ViewState {
 	
 	func clearEverything() {
 		searchTerm = ""
+		infoSheet = nil
 		clearStack()
 		clearHistory()
 	}

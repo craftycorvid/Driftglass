@@ -99,17 +99,10 @@ struct ArtistView: View {
 			} remove: {
 				await favoritesState.removeArtist(artistId: artist.id)
 			}
-			#if canImport(AppKit)
 			Button("Artist Bio", systemImage: "info.circle") {
-				let controller = ResizableWindowControllerFactory.create(rootView:
-					ArtistBioView(session: session, artist: artist)
-						.environment(viewState)
-				)
-				controller.window?.title = "Bio – \(artist.name)"
-				controller.showWindow(nil)
+				viewState.show(.artistBio(artist))
 			}
 			.help("Artist Bio")
-			#endif
 			if let url = artist.url {
 				ShareLink(item: url.tidalShareUrl, preview: SharePreview(artist.name))
 					.help("Share")

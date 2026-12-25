@@ -682,21 +682,7 @@ final class TidalSwiftAppModel {
 	}
 	
 	func accountInfo() {
-		#if canImport(AppKit)
-		guard let userId = session.userId else { return }
-		Task {
-			guard let user = await session.user(userId: userId) else { return }
-			let controller = ResizableWindowControllerFactory.create(rootView:
-				AccountInfoView(session: session)
-					.environment(viewState)
-					.environment(offline)
-			)
-			controller.window?.title = user.username
-			controller.showWindow(nil)
-		}
-		#else
-		logger.debug("Coming soon")
-		#endif
+		viewState.show(.account)
 	}
 	
 	func refreshAccessToken() {

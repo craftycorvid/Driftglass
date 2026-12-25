@@ -103,18 +103,13 @@ struct ArtistContextMenu: View {
 						Text("Picture")
 					}
 				}
+				#endif
 				Button {
 					logger.debug("Bio")
-					let controller = ResizableWindowControllerFactory.create(rootView:
-						ArtistBioView(session: session, artist: artist)
-							.environment(viewState)
-					)
-					controller.window?.title = "Bio – \(artist.name)"
-					controller.showWindow(nil)
+					viewState.show(.artistBio(artist))
 				} label: {
 					Text("Bio")
 				}
-				#endif
 				if let url = artist.url {
 					Button {
 						logger.debug("Share Artist")

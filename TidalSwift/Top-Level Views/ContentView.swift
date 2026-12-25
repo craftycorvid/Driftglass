@@ -15,11 +15,13 @@ private let logger = Logger(category: "ContentView")
 struct ContentView: View {
 	@Bindable var loginInfo: LoginInfo
 	@Bindable var playlistEditingValues: PlaylistEditingValues
-	let viewState: ViewState
+	@Bindable var viewState: ViewState
 	let sortingState: SortingState
 	
 	let session: Session
 	let player: Player
+	
+	@State private var size = CGSize(width: 1200, height: 760)
 	
 	var body: some View {
 		TopDetailView(session: session, player: player)
@@ -47,6 +49,15 @@ struct ContentView: View {
 			.background(EmptyView().sheet(item: $playlistEditingValues.folderSheet) { sheet in
 				PlaylistFolderSheetView(sheet: sheet, playlistEditingValues: playlistEditingValues, viewState: viewState)
 			})
+			.background(EmptyView().sheet(item: $viewState.infoSheet) { sheet in
+				InfoSheetView(sheet: sheet, session: session, windowSize: size)
+					.environment(viewState)
+			})
+			.onGeometryChange(for: CGSize.self) { proxy in
+				proxy.size
+			} action: { newSize in
+				size = newSize
+			}
 			#if canImport(AppKit)
 			.touchBar {
 				TouchBarView(player: player, playbackInfo: player.playbackInfo)

@@ -23,6 +23,8 @@ struct AsyncImage: View {
 	}
 	
 	let url: URL
+	/// Turn it off for backgrounds, which stay empty until the image is there
+	var hasPlaceholder = true
 	
 	@State private var task: Task<Void, Never>? = nil
 	@State private var phase: Phase = .empty
@@ -31,12 +33,13 @@ struct AsyncImage: View {
 		Group {
 			switch phase {
 			case .success(let image): image.resizable().scaledToFit()
-			case .failure: Rectangle().fill(.quaternary)
+			case .failure: Rectangle().fill(.quaternary).opacity(hasPlaceholder ? 1 : 0)
 			case .empty: Rectangle().fill(.quaternary)
 					.overlay {
 						ProgressView()
 							.controlSize(.small)
 					}
+					.opacity(hasPlaceholder ? 1 : 0)
 			}
 		}
 		.onAppear {

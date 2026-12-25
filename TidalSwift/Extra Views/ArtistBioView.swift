@@ -14,46 +14,39 @@ private let logger = Logger(category: "ArtistBioView")
 
 struct ArtistBioView: View {
 	let session: Session
+	let artist: Artist
 	
-	@State var artist: Artist
 	@State private var bio: ArtistBio?
 	@State private var loadingState: LoadingState = .loading
 	
 	var body: some View {
-		ScrollView {
-			VStack(alignment: .leading) {
-				HStack {
-					Text(artist.name)
+		VStack(alignment: .leading, spacing: 24) {
+			InfoSheetTitle(title: artist.name)
+			if let bio {
+				VStack(alignment: .leading, spacing: 12) {
+					Text("About")
 						.font(.title2.bold())
-						.padding(.bottom)
-					Spacer(minLength: 0)
-				}
-				if let bio = bio {
-					Group {
-						Text(bio.text)
-						Text("")
-						Text("\(bio.source) – Last Updated: \(bio.lastUpdatedString)")
-							.foregroundStyle(.secondaryText)
-							.multilineTextAlignment(.center)
-					}
-					.contextMenu {
-						Button {
-							logger.debug("Copy Artist Bio")
-							Pasteboard.copy(string: bio.text)
-						} label: {
-							Text("Copy")
-						}
-					}
-				} else if loadingState == .loading {
-					FullscreenLoadingSpinner(.loading)
-				} else {
-					Text("No Bio available")
+						.accessibilityAddTraits(.isHeader)
+					Text(bio.text)
+						.lineSpacing(3)
+					Text("\(bio.source) – Last Updated: \(bio.lastUpdatedString)")
+						.font(.callout)
 						.foregroundStyle(.secondaryText)
-					Spacer(minLength: 0)
 				}
-				
+				.contextMenu {
+					Button {
+						logger.debug("Copy Artist Bio")
+						Pasteboard.copy(string: bio.text)
+					} label: {
+						Text("Copy")
+					}
+				}
+			} else if loadingState == .loading {
+				FullscreenLoadingSpinner(.loading)
+			} else {
+				Text("No Bio available")
+					.foregroundStyle(.secondaryText)
 			}
-			.padding()
 		}
 		.task(id: artist.id) {
 			let t = await artist.bio(session: session)

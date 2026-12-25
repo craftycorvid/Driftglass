@@ -11,47 +11,43 @@ import TidalSwiftLib
 
 struct CreditsView: View {
 	let session: Session
-	@State var track: Track?
-	@State var album: Album?
-	@State private var credits: [Credit]?
+	var track: Track?
+	var album: Album?
 	
+	@State private var credits: [Credit]?
 	@State private var loadingState: LoadingState = .loading
 	
 	var body: some View {
-		ScrollView {
-			VStack(alignment: .leading) {
-				HStack {
-					Text("Credits")
-						.font(.title2.bold())
-						.padding(.bottom)
-					Spacer(minLength: 0)
-				}
-				if let credits = credits, !credits.isEmpty {
-					ForEach(credits) { credit in
-						Text(credit.type)
-							.bold()
-						FlowLayout {
-							ForEach(Array(credit.contributors.enumerated()), id: \.offset) { i, contributor in
-								HStack(spacing: 0) {
-									ContributorLink(contributor: contributor)
-									if i < credit.contributors.count - 1 {
-										Text(i == credit.contributors.count - 2 ? " & " : ", ")
+		VStack(alignment: .leading, spacing: 24) {
+			InfoSheetTitle(title: title, subtitle: subtitle)
+			VStack(alignment: .leading, spacing: 12) {
+				Text("Credits")
+					.font(.title2.bold())
+					.accessibilityAddTraits(.isHeader)
+				if let credits, !credits.isEmpty {
+					InfoGrid {
+						ForEach(credits) { credit in
+							InfoField(label: credit.type) {
+								FlowLayout {
+									ForEach(Array(credit.contributors.enumerated()), id: \.offset) { i, contributor in
+										HStack(alignment: .lastTextBaseline, spacing: 0) {
+											ContributorLink(contributor: contributor)
+											if i < credit.contributors.count - 1 {
+												Text(i == credit.contributors.count - 2 ? " & " : ", ")
+											}
+										}
 									}
 								}
 							}
 						}
-						.padding(.bottom)
 					}
-					Spacer(minLength: 0)
 				} else if loadingState == .loading {
 					FullscreenLoadingSpinner(.loading)
 				} else {
 					Text("No Credits available")
 						.foregroundStyle(.secondaryText)
-					Spacer(minLength: 0)
 				}
 			}
-			.padding()
 		}
 		.task {
 			var t: [Credit]?
@@ -69,6 +65,18 @@ struct CreditsView: View {
 			}
 		}
 	}
+	
+	private var title: String {
+		if let track {
+			track.version.map { "\(track.title) (\($0))" } ?? track.title
+		} else {
+			album?.title ?? ""
+		}
+	}
+	
+	private var subtitle: String? {
+		track?.artists.formArtistString() ?? album?.artists?.formArtistString() ?? album?.artist?.name
+	}
 }
 
 /// A contributor's name, linking to their artist view if they have an ID
@@ -80,12 +88,10 @@ private struct ContributorLink: View {
 	var body: some View {
 		if let id = contributor.id {
 			Button(contributor.name) {
+				viewState.infoSheet = nil
 				viewState.open(.artist(id: id))
-				#if canImport(AppKit)
-				viewState.window?.makeKeyAndOrderFront(nil)
-				#endif
 			}
-			.buttonStyle(.hoverLink)
+			.buttonStyle(.plainHoverLink)
 		} else {
 			Text(contributor.name)
 		}

@@ -157,18 +157,13 @@ struct TrackContextMenu: View {
 							Text("Cover")
 						}
 					}
+					#endif
 					Button {
 						logger.debug("Credits")
-						let controller = ResizableWindowControllerFactory.create(rootView:
-							CreditsView(session: session, track: track)
-								.environment(viewState)
-						)
-						controller.window?.title = "Credits – \(track.title)"
-						controller.showWindow(nil)
+						viewState.show(.trackCredits(track))
 					} label: {
 						Text("Credits")
 					}
-					#endif
 					Button {
 						logger.debug("Share Track")
 						Pasteboard.copy(string: track.url.tidalShareUrl.absoluteString)
