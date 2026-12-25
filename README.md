@@ -2,7 +2,9 @@
 
 # TidalSwift
 
-Tidal Music Streaming Client for macOS, written in Swift
+Tidal Music Streaming Client for macOS with a Liquid Glass UI, written in Swift
+
+This is a fork of the original [TidalSwift](https://github.com/melgu/TidalSwift) by [Melvin Gundlach](https://github.com/melgu), started in December 2026 from version 1.3.3. It keeps the original's features and redesigns the interface with Liquid Glass: a floating player bar, a native sidebar and toolbar, and a side panel for the queue and lyrics. Liquid Glass needs macOS 26 or later, macOS 14 and 15 get a translucent look instead.
 
 It supports all major features of the official Tidal app, including Hi-Res and Dolby Atmos, while adding additional ones, like New Releases, automatic Dark Mode, Downloads & Offline Playback – all while being only 1/10th the size of the official app.
 
@@ -11,7 +13,7 @@ It supports all major features of the official Tidal app, including Hi-Res and D
   <img src="README.assets/LiquidGlass.png" alt="Favorite albums with the queue open">
 </picture>
 
-The app is built on [TidalSwiftLib](https://github.com/melgu/TidalSwiftLib), my Swift library for the Tidal API.
+The app is built on [TidalSwiftLib](https://github.com/melgu/TidalSwiftLib), Melvin's Swift library for the Tidal API.
 
 > [!IMPORTANT]
 >
