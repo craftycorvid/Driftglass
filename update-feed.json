@@ -2,6 +2,20 @@
 	"url": "https://github.com/craftycorvid/Driftglass/releases",
 	"items": [
 		{
+			"title": "Driftglass 1.0.1",
+			"text": "Improvements\n- The app is notarized by Apple. macOS opens it without a detour through the Privacy & Security system settings.\n\nGood to know\n- After updating from 1.0.0, macOS may ask once whether Driftglass can use your saved Tidal login, as the app has a new signature. Enter your Mac password and choose Always Allow.",
+			"minOSVersion": {
+				"majorVersion": 14,
+				"minorVersion": 0,
+				"patchVersion": 0
+			},
+			"build": "2",
+			"infoUrl": "https://github.com/craftycorvid/Driftglass/releases/tag/1.0.1-2",
+			"date": 819856212.9196751,
+			"version": "1.0.1",
+			"downloadUrl": "https://github.com/craftycorvid/Driftglass/releases/download/1.0.1-2/Driftglass.zip"
+		},
+		{
 			"title": "Driftglass 1.0.0",
 			"text": "The first release of Driftglass, a fork of TidalSwift (https://github.com/melgu/TidalSwift) by Melvin Gundlach with a Liquid Glass UI. It builds on TidalSwift 1.3.3 and keeps its features.\n\nNew\n- The whole app has a new design with Liquid Glass, in light and dark mode. On macOS 14 and 15, it has a translucent look instead.\n- The player floats above your music at the bottom of the window.\n- The queue and lyrics open in a side panel instead of separate windows.\n- Search starts with the top results and has a tab for each category.\n- There is a new app icon, which also supports the dark, clear and tinted styles.\n\nGood to know\n- Driftglass and TidalSwift can be installed side by side. Driftglass has its own login, settings and offline library, so you need to log in once.\n- The app isn't notarized by Apple. Homebrew takes care of that. If you download the zip, allow the app in the Privacy & Security system settings after the first start.",
 			"minOSVersion": {
