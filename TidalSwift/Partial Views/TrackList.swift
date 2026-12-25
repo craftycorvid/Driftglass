@@ -49,30 +49,18 @@ struct TrackList: View {
 			ForEach(Array(items.enumerated()), id: \.offset) { index, item in
 				switch item {
 				case .track(let track):
-					TrackRow(track: track, showCover: showCover, showArtist: showArtist, showAlbum: showAlbum, trackNumber: showAlbumTrackNumber ? nil : index, session: session) {
+					TrackRow(track: track, showCover: showCover, showArtist: showArtist, showAlbum: showAlbum, trackNumber: showAlbumTrackNumber ? nil : index, session: session, play: track.isPlayable ? { play(track, at: index) } : nil) {
 						TrackContextMenu(track: track, indexInPlaylist: playlist != nil ? index : nil, playlist: playlist, session: session, player: player)
 					}
 					.contentShape(.rect)
-					.onTapGesture(count: 2) {
-						play(track, at: index)
-					}
-					.accessibilityAction {
-						play(track, at: index)
-					}
 					.contextMenu {
 						TrackContextMenu(track: track, indexInPlaylist: playlist != nil ? index : nil, playlist: playlist, session: session, player: player)
 					}
 				case .video(let video):
-					VideoRow(video: video, showArtist: showArtist, showAlbum: showAlbum, session: session) {
+					VideoRow(video: video, showArtist: showArtist, showAlbum: showAlbum, session: session, play: canPlay(video) ? { play(video) } : nil) {
 						VideoContextMenu(video: video, indexInPlaylist: playlist != nil ? index : nil, playlist: playlist, session: session, player: player)
 					}
 					.contentShape(.rect)
-					.onTapGesture(count: 2) {
-						play(video)
-					}
-					.accessibilityAction {
-						play(video)
-					}
 					.contextMenu {
 						VideoContextMenu(video: video, indexInPlaylist: playlist != nil ? index : nil, playlist: playlist, session: session, player: player)
 					}
@@ -91,8 +79,16 @@ struct TrackList: View {
 		player.add(tracks: tracks, .now, playAt: trackIndex)
 	}
 	
+	private func canPlay(_ video: Video) -> Bool {
+		#if canImport(AppKit)
+		video.streamReady
+		#else
+		false
+		#endif
+	}
+	
 	private func play(_ video: Video) {
-		guard video.streamReady else { return }
+		guard canPlay(video) else { return }
 		logger.debug("Video \(video.id) \(video.title)")
 		#if canImport(AppKit)
 		Task {
@@ -110,39 +106,128 @@ private let ACCESSORIESWIDTH: CGFloat = 62
 private let ACCESSORIESWIDTH: CGFloat = 30
 #endif
 
-/// The columns share the width equally, next to buttons with a fixed one, so they line up across rows
+/// What a row starts with. On hover, it turns into a play button.
+private struct TrackRowMarker: View {
+	enum Kind {
+		case cover(URL?)
+		case number(Int)
+	}
+	
+	let kind: Kind
+	let isHovered: Bool
+	/// Nil if it can't be played. Accessibility needs an action of its own, as the button is hidden from it.
+	let play: (() -> Void)?
+	
+	private let coverSize: CGFloat = 36
+	
+	var body: some View {
+		switch kind {
+		case .cover(let url):
+			CoverThumbnail(url: url, size: coverSize)
+				// Without a pointer, there's no button
+				.onTapGesture(count: 2) {
+					play?()
+				}
+				.overlay {
+					if isHovered, let play {
+						Button(action: play) {
+							Image(systemName: "play.fill")
+								.foregroundStyle(.white)
+								.frame(width: coverSize, height: coverSize)
+								.background(.black.opacity(0.5), in: .rect(cornerRadius: SMALLCORNERRADIUS))
+								.contentShape(.rect)
+						}
+						.buttonStyle(.plain)
+						.help("Play")
+						.accessibilityHidden(true)
+					}
+				}
+		case .number(let number):
+			Text("\(number)")
+				.font(.callout.monospacedDigit())
+				// Stays available to accessibility below the button
+				.foregroundStyle(isHovered && play != nil ? AnyShapeStyle(.clear) : AnyShapeStyle(.secondaryText))
+				.frame(minWidth: 24, alignment: .trailing)
+				.onTapGesture(count: 2) {
+					play?()
+				}
+				.overlay {
+					if isHovered, let play {
+						Button("Play", systemImage: "play.fill", action: play)
+							.buttonStyle(.icon(size: 28))
+							.help("Play")
+							.accessibilityHidden(true)
+					}
+				}
+		}
+	}
+}
+
+/// The columns share the width equally, next to buttons with a fixed one, so they line up across rows.
+/// A double click plays the item. That's up to each text and an area behind them, as a gesture on the whole row would delay its buttons, which had to wait for a second click.
 private struct TrackRowLayout<Title: View, Accessories: View, Menu: View>: View {
-	let artist: String?
-	let album: String?
+	let marker: TrackRowMarker.Kind
+	/// Without them, there's no column for artists
+	let artists: [Artist]?
+	let showAlbum: Bool
+	/// Without one, its column stays empty
+	let album: Album?
 	let duration: Int
 	let isOffline: Bool
+	let play: (() -> Void)?
 	@ViewBuilder let title: Title
 	@ViewBuilder let accessories: Accessories
 	@ViewBuilder let menu: Menu
 	
+	@Environment(ViewState.self) private var viewState
 	@State private var isHovered = false
 	
 	var body: some View {
 		HStack(spacing: 10) {
 			// The other columns give way first if there's little space
-			title
-				.frame(minWidth: 170, maxWidth: .infinity, alignment: .leading)
-			if let artist {
-				Text(artist)
-					.foregroundStyle(.secondaryText)
-					.frame(maxWidth: .infinity, alignment: .leading)
-					.help(artist)
+			HStack(spacing: 10) {
+				TrackRowMarker(kind: marker, isHovered: isHovered, play: play)
+				title
+					.onTapGesture(count: 2) {
+						play?()
+					}
 			}
-			if let album {
-				Text(album)
+			// On the whole row, it would replace the actions of the buttons
+			.accessibilityAction {
+				play?()
+			}
+			.frame(minWidth: 170, maxWidth: .infinity, alignment: .leading)
+			if let artists {
+				ArtistLinks(artists: artists, wraps: false, doubleClick: play)
 					.foregroundStyle(.secondaryText)
 					.frame(maxWidth: .infinity, alignment: .leading)
-					.help(album)
+					// Otherwise the help belongs to the first artist
+					.accessibilityElement(children: .contain)
+					.help(artists.formArtistString())
+			}
+			if showAlbum {
+				Group {
+					if let album {
+						Button(album.title) {
+							viewState.push(album: album)
+						}
+						.buttonStyle(.plainHoverLink)
+						.foregroundStyle(.secondaryText)
+						.help(album.title)
+					} else {
+						Color.clear
+							.allowsHitTesting(false)
+					}
+				}
+				.frame(maxWidth: .infinity, alignment: .leading)
 			}
 			HStack(spacing: 2) {
 				Image(systemName: "arrow.down.circle.fill")
 					.secondaryIconColor()
 					.accessibilityLabel("Available Offline")
+					.onTapGesture(count: 2) {
+						play?()
+					}
 					.opacity(isOffline ? 1 : 0)
 					.accessibilityHidden(!isOffline)
 				Text(secondsToHoursMinutesSecondsString(seconds: duration))
@@ -150,6 +235,9 @@ private struct TrackRowLayout<Title: View, Accessories: View, Menu: View>: View 
 					.foregroundStyle(.secondaryText)
 					.frame(minWidth: 50, alignment: .trailing)
 					.padding(.trailing, 6)
+					.onTapGesture(count: 2) {
+						play?()
+					}
 				HStack(spacing: 2) {
 					accessories
 				}
@@ -163,6 +251,13 @@ private struct TrackRowLayout<Title: View, Accessories: View, Menu: View>: View 
 		.lineLimit(1)
 		.padding(.horizontal, TRACKROWPADDING)
 		.frame(height: 48)
+		.background {
+			Color.clear
+				.contentShape(.rect)
+				.onTapGesture(count: 2) {
+					play?()
+				}
+		}
 		.background(.primary.opacity(isHovered ? 0.07 : 0), in: .rect(cornerRadius: 10))
 		.onHover { hovering in
 			isHovered = hovering
@@ -176,6 +271,7 @@ private struct VideoRow<Menu: View>: View {
 	let showArtist: Bool
 	let showAlbum: Bool
 	let session: Session
+	let play: (() -> Void)?
 	@ViewBuilder let menu: Menu
 	
 	@Environment(Offline.self) private var offline
@@ -183,26 +279,26 @@ private struct VideoRow<Menu: View>: View {
 	
 	var body: some View {
 		TrackRowLayout(
-			artist: showArtist ? video.artists.formArtistString() : nil,
+			marker: .cover(video.imageUrl(session: session, resolution: 160)),
+			artists: showArtist ? video.artists : nil,
 			// Keeps the columns in line with those of the tracks
-			album: showAlbum ? "" : nil,
+			showAlbum: showAlbum,
+			album: nil,
 			duration: video.duration,
-			isOffline: offline.isVideoOffline(video: video)
+			isOffline: offline.isVideoOffline(video: video),
+			play: play
 		) {
-			HStack(spacing: 10) {
-				CoverThumbnail(url: video.imageUrl(session: session, resolution: 160), size: 36)
-				HStack(spacing: 4) {
-					Text(video.title)
-					Image(systemName: "play.rectangle")
+			HStack(spacing: 4) {
+				Text(video.title)
+				Image(systemName: "play.rectangle")
+					.secondaryIconColor()
+					.accessibilityLabel("Video")
+					.help("Video")
+					.layoutPriority(1)
+				if video.explicit {
+					Image(systemName: "e.square")
 						.secondaryIconColor()
-						.accessibilityLabel("Video")
-						.help("Video")
 						.layoutPriority(1)
-					if video.explicit {
-						Image(systemName: "e.square")
-							.secondaryIconColor()
-							.layoutPriority(1)
-					}
 				}
 			}
 			.help("\(video.title) – \(video.artists.formArtistString())")
@@ -227,6 +323,7 @@ private struct TrackRow<Menu: View>: View {
 	let showAlbum: Bool
 	let trackNumber: Int?
 	let session: Session
+	let play: (() -> Void)?
 	let menu: Menu
 	
 	@Environment(ViewState.self) private var viewState
@@ -235,7 +332,7 @@ private struct TrackRow<Menu: View>: View {
 	@State private var isOffline: Bool = false
 	
 	init(track: Track, showCover: Bool = false, showArtist: Bool, showAlbum: Bool,
-		 trackNumber: Int? = nil, session: Session, @ViewBuilder menu: () -> Menu) {
+		 trackNumber: Int? = nil, session: Session, play: (() -> Void)?, @ViewBuilder menu: () -> Menu) {
 		self.track = track
 		self.showCover = showCover
 		self.showArtist = showArtist
@@ -246,6 +343,7 @@ private struct TrackRow<Menu: View>: View {
 			self.trackNumber = nil
 		}
 		self.session = session
+		self.play = play
 		self.menu = menu()
 	}
 	
@@ -255,39 +353,32 @@ private struct TrackRow<Menu: View>: View {
 	
 	var body: some View {
 		TrackRowLayout(
-			artist: showArtist ? track.artists.formArtistString() : nil,
-			album: showAlbum ? track.album.title : nil,
+			marker: showCover ? .cover(track.getCoverUrl(session: session, resolution: 80)) : .number(trackNumber ?? track.trackNumber),
+			artists: showArtist ? track.artists : nil,
+			showAlbum: showAlbum,
+			album: track.album,
 			duration: track.duration,
-			isOffline: isOffline
+			isOffline: isOffline,
+			play: play
 		) {
-			HStack(spacing: 10) {
-				if showCover {
-					CoverThumbnail(url: track.getCoverUrl(session: session, resolution: 80), size: 36)
-				} else {
-					Text("\(trackNumber ?? track.trackNumber)")
-						.font(.callout.monospacedDigit())
+			HStack(spacing: 4) {
+				Text(track.title)
+					.fontWeight(isCurrent ? .semibold : .regular)
+					.foregroundStyle(isCurrent ? AnyShapeStyle(Color.playingHighlight) : AnyShapeStyle(.foreground))
+				if let version = track.version {
+					Text(version)
 						.foregroundStyle(.secondaryText)
-						.frame(minWidth: 24, alignment: .trailing)
+						.layoutPriority(-1)
 				}
-				HStack(spacing: 4) {
-					Text(track.title)
-						.fontWeight(isCurrent ? .semibold : .regular)
-						.foregroundStyle(isCurrent ? AnyShapeStyle(Color.playingHighlight) : AnyShapeStyle(.foreground))
-					if let version = track.version {
-						Text(version)
-							.foregroundStyle(.secondaryText)
-							.layoutPriority(-1)
-					}
-					if track.hasAttributes {
-						track.attributeHStack
-							.layoutPriority(1)
-					}
-					if isCurrent {
-						Image(systemName: "speaker.wave.2.fill")
-							.foregroundStyle(Color.playingHighlight)
-							.accessibilityLabel("Current Track")
-							.layoutPriority(1)
-					}
+				if track.hasAttributes {
+					track.attributeHStack
+						.layoutPriority(1)
+				}
+				if isCurrent {
+					Image(systemName: "speaker.wave.2.fill")
+						.foregroundStyle(Color.playingHighlight)
+						.accessibilityLabel("Current Track")
+						.layoutPriority(1)
 				}
 			}
 			.help(trackToolTipString)
