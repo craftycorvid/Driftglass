@@ -18,10 +18,11 @@ struct ArtistGridItem: View {
 	let player: Player
 	
 	@Environment(ViewState.self) private var viewState
+	@Environment(ArtistPhotos.self) private var artistPhotos
 	
 	var body: some View {
 		GridCard(isRound: true, play: play) {
-			if let pictureUrl = artist.pictureUrl(session: session, resolution: 320) {
+			if let pictureUrl = artistPhotos.url(for: artist, resolution: 320) {
 				AsyncImage(url: pictureUrl)
 					.aspectRatio(contentMode: .fill)
 					.accessibilityHidden(true)
@@ -31,6 +32,9 @@ struct ArtistGridItem: View {
 		} details: {
 			Text(artist.name)
 				.fontWeight(.medium)
+		}
+		.task(id: artist.id) {
+			await artistPhotos.load(for: artist)
 		}
 		.help(artist.name)
 		.onTapGesture(count: 2, perform: play)

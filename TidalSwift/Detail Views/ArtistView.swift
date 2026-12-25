@@ -36,6 +36,7 @@ struct ArtistView: View {
 	@State private var bottomSectionType: BottomSectionType = .albums
 	@State private var showsAllTopTracks = false
 	@Environment(FavoritesState.self) private var favoritesState
+	@Environment(ArtistPhotos.self) private var artistPhotos
 	
 	init(session: Session, player: Player, viewState: ViewState) {
 		self.session = session
@@ -86,8 +87,8 @@ struct ArtistView: View {
 	private func header(_ artist: Artist) -> some View {
 		DetailHeader(title: artist.name, isRound: true) {
 			CoverButton(
-				url: artist.pictureUrl(session: session, resolution: 320),
-				largeUrl: artist.pictureUrl(session: session, resolution: 750),
+				url: artistPhotos.url(for: artist, resolution: 320),
+				largeUrl: artistPhotos.url(for: artist, resolution: 750),
 				title: artist.name
 			)
 		} info: {
@@ -113,6 +114,9 @@ struct ArtistView: View {
 				ShareLink(item: url.tidalShareUrl, preview: SharePreview(artist.name))
 					.help("Share")
 			}
+		}
+		.task(id: artist.id) {
+			await artistPhotos.load(for: artist)
 		}
 	}
 	
