@@ -2,6 +2,20 @@
 	"url": "https://github.com/craftycorvid/Driftglass/releases",
 	"items": [
 		{
+			"title": "Driftglass 1.1.0",
+			"text": "New\n- Artist names are links to the artist's page: on album pages, in track lists and in the player bar. Track lists and the player bar link to the album as well.\n- Point at a track to get a play button that plays it with a single click. Double-clicking the row still works.\n- Album pages show the audio quality, just like the player bar.\n\nImprovements\n- Your favorites are now called your collection, as in Tidal's official app. Its pages are simply called Playlists, Albums, Tracks, Videos and Artists.\n- The Offline section stays out of the sidebar until you save something for offline playback.\n- Buttons in track lists react right away instead of after a short delay.\n\nFixes\n- Some artists had no photo, although Tidal has one.\n- With VoiceOver, pressing the heart of a track played the track instead.",
+			"minOSVersion": {
+				"majorVersion": 14,
+				"minorVersion": 0,
+				"patchVersion": 0
+			},
+			"build": "3",
+			"infoUrl": "https://github.com/craftycorvid/Driftglass/releases/tag/1.1.0-3",
+			"date": 819931030.080164,
+			"version": "1.1.0",
+			"downloadUrl": "https://github.com/craftycorvid/Driftglass/releases/download/1.1.0-3/Driftglass.zip"
+		},
+		{
 			"title": "Driftglass 1.0.1",
 			"text": "Improvements\n- The app is notarized by Apple. macOS opens it without a detour through the Privacy & Security system settings.\n\nGood to know\n- After updating from 1.0.0, macOS may ask once whether Driftglass can use your saved Tidal login, as the app has a new signature. Enter your Mac password and choose Always Allow.",
 			"minOSVersion": {
