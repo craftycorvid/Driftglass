@@ -76,12 +76,40 @@ private struct SidebarView: View {
 			}
 		}
 		.listStyle(.sidebar)
+		.labelStyle(SidebarLabelStyle())
 	}
 }
 
-/// The system's own header color is hard to read, with a contrast of only about 2:1. Even `.secondary` only gets to 3:1 here.
+private extension EnvironmentValues {
+	/// macOS dims the text of the rows in an inactive window, but nothing with its own color
+	var dimsSidebar: Bool {
+		#if os(macOS)
+		!appearsActive
+		#else
+		false
+		#endif
+	}
+}
+
+/// Gives the icons the color of the text instead of the accent color
+private struct SidebarLabelStyle: LabelStyle {
+	@Environment(\.dimsSidebar) private var dimsSidebar
+	
+	func makeBody(configuration: Configuration) -> some View {
+		Label {
+			configuration.title
+		} icon: {
+			configuration.icon
+				.foregroundStyle(dimsSidebar ? Color.secondary : .primary)
+		}
+	}
+}
+
+/// The system's own header color is hard to read, with a contrast of only about 2:1
 private struct SidebarHeader: View {
 	let title: LocalizedStringKey
+	
+	@Environment(\.dimsSidebar) private var dimsSidebar
 	
 	init(_ title: LocalizedStringKey) {
 		self.title = title
@@ -89,7 +117,7 @@ private struct SidebarHeader: View {
 	
 	var body: some View {
 		Text(title)
-			.foregroundStyle(Color.primary.opacity(0.7))
+			.foregroundStyle(dimsSidebar ? AnyShapeStyle(Color.secondary) : AnyShapeStyle(.secondaryText))
 	}
 }
 
