@@ -72,7 +72,7 @@ private struct SidebarView: View {
 				Label("Videos", systemImage: "play.rectangle").tag(ViewType.favoriteVideos)
 				Label("Artists", systemImage: "music.mic").tag(ViewType.favoriteArtists)
 			} header: {
-				SidebarHeader("Favorites")
+				SidebarHeader("Collection")
 			}
 			if showsOffline {
 				Section {
