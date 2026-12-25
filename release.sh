@@ -7,15 +7,14 @@
 #   --dry-run     Run the checks, builds, notes, archive and feed, show what would be published and
 #                 stop. Nothing is tagged, pushed, uploaded or installed.
 #   --prerelease  Mark the GitHub release as a pre-release.
-#   -y, --yes     Answer yes to every question: publish without asking, quit a running TidalSwift
+#   -y, --yes     Answer yes to every question: publish without asking, quit a running Driftglass
 #                 to install the new version, and reopen the editor when the notes are incomplete.
 #   --notes       Use the notes in this file as they are, without opening the editor.
 #
 # Bump MARKETING_VERSION and CURRENT_PROJECT_VERSION in a "Bump version to X" commit first, and run
-# it on main with a clean working copy. It needs gh (logged in), jq, a clone of melgu/homebrew-tap at
-# ../homebrew-tap (or TIDAL_TAP_DIR), and the feed server's SFTP login: FEED_SFTP_HOST,
-# FEED_SFTP_USER and FEED_SFTP_PATH in .release.env (not committed), the password in the login
-# keychain and the host key in ~/.ssh/known_hosts.
+# it on main with a clean working copy. It needs gh (logged in), jq and a clone of
+# craftycorvid/homebrew-tap at ../homebrew-tap (or DRIFTGLASS_TAP_DIR). The update feed the app reads
+# is update-feed.json in this repo.
 
 set -euo pipefail
 setopt extendedglob
@@ -66,23 +65,20 @@ cd "${0:A:h}"
 export GIT_TERMINAL_PROMPT=0
 export GIT_SSH_COMMAND=${GIT_SSH_COMMAND:-ssh -o BatchMode=yes -o ConnectTimeout=15}
 
-repo_url=https://github.com/melgu/TidalSwift
-feed_url=https://www.melvin-gundlach.de/apps/app-feeds/TidalSwift.json
-tap=${TIDAL_TAP_DIR:-../homebrew-tap}
-cask=$tap/Casks/tidalswift.rb
+repo=craftycorvid/Driftglass
+repo_url=https://github.com/$repo
+feed_file=update-feed.json
+tap=${DRIFTGLASS_TAP_DIR:-../homebrew-tap}
+cask=$tap/Casks/driftglass.rb
 
 # MARK: Checks
 
 step "Checking the setup"
-for tool in jq gh xcodebuild sftp trash; do
+for tool in jq gh xcodebuild brew trash; do
 	command -v $tool >/dev/null || fail "$tool is missing."
 done
-[[ -f .release.env ]] && source ./.release.env
-[[ -n ${FEED_SFTP_HOST:-} && -n ${FEED_SFTP_USER:-} && -n ${FEED_SFTP_PATH:-} ]] || fail "Set FEED_SFTP_HOST, FEED_SFTP_USER and FEED_SFTP_PATH in .release.env."
-security find-internet-password -s "$FEED_SFTP_HOST" -a "$FEED_SFTP_USER" >/dev/null 2>&1 || fail "The keychain has no password for $FEED_SFTP_USER@$FEED_SFTP_HOST. Add it with: security add-internet-password -s $FEED_SFTP_HOST -a $FEED_SFTP_USER -r 'ssh ' -w"
-ssh-keygen -F "$FEED_SFTP_HOST" >/dev/null || fail "$FEED_SFTP_HOST isn't in ~/.ssh/known_hosts. Connect once with: sftp $FEED_SFTP_USER@$FEED_SFTP_HOST"
 gh auth status >/dev/null 2>&1 || fail "Log in with gh auth login first."
-[[ -f $cask ]] || fail "No cask at $cask. Clone melgu/homebrew-tap there or set TIDAL_TAP_DIR."
+[[ -e $tap/.git ]] || fail "No tap at $tap. Clone craftycorvid/homebrew-tap there or set DRIFTGLASS_TAP_DIR."
 
 # A dry run is mostly made before committing, so these only warn there
 problems=()
@@ -91,7 +87,7 @@ problems=()
 git fetch -q origin
 git merge-base --is-ancestor origin/main HEAD || problems+="main is behind origin/main. Pull first."
 # A released version has to build for everyone, which a dependency on a local folder doesn't
-if grep -qE 'XCLocalSwiftPackageReference|path = "?\.\./TidalSwiftLib' TidalSwift.xcodeproj/project.pbxproj; then
+if grep -qE 'XCLocalSwiftPackageReference|path = "?\.\./TidalSwiftLib' Driftglass.xcodeproj/project.pbxproj; then
 	problems+="The project uses a local TidalSwiftLib. Remove it and point it to a release first."
 fi
 [[ $(git -C "$tap" branch --show-current) == main && -z $(git -C "$tap" status --porcelain) ]] || problems+="The tap at $tap has to be on main and clean."
@@ -105,7 +101,7 @@ if (( ${#problems} )); then
 	fi
 fi
 
-settings=$(xcodebuild -project TidalSwift.xcodeproj -scheme TidalSwift -configuration Release -showBuildSettings 2>/dev/null)
+settings=$(xcodebuild -project Driftglass.xcodeproj -scheme Driftglass -configuration Release -showBuildSettings 2>/dev/null)
 setting() {
 	local -a matches=(${(M)${(f)settings}:#[[:space:]]#$1 = *})
 	print -r -- "${${matches[1]:-}#*= }"
@@ -129,17 +125,17 @@ case ${min_os_parts[1]} in
 	26) macos_name=tahoe ;;
 	*) fail "Add the Homebrew name of macOS $min_os to release.sh." ;;
 esac
-print -r -- "TidalSwift $version ($build), tag $tag, macOS $min_os or later"
+print -r -- "Driftglass $version ($build), tag $tag, macOS $min_os or later"
 
 ! git rev-parse -q --verify "refs/tags/$tag" >/dev/null || fail "Tag $tag exists already. Bump the version first."
 remote_tag=$(git ls-remote --tags origin "refs/tags/$tag") || fail "Couldn't check the tags on GitHub."
 [[ -z $remote_tag ]] || fail "Tag $tag exists on GitHub already."
 
 work=${TMPDIR:-/tmp}
-work=${work%/}/TidalSwift-release-$tag
+work=${work%/}/Driftglass-release-$tag
 mkdir -p "$work"
-curl -sSfL "$feed_url" -o "$work/feed-old.json" || fail "Couldn't load the feed from $feed_url."
-last_build=$(jq -r '.items[0].build' "$work/feed-old.json")
+# Before the first release, the feed is empty
+last_build=$(jq -r '.items[0].build // 0' "$feed_file") || fail "Couldn't read $feed_file."
 (( build > last_build )) || fail "Build $build isn't newer than the feed's latest build $last_build. Bump the version first."
 
 # MARK: Compiling
@@ -148,7 +144,7 @@ step "Checking that it compiles"
 for platform in macOS 'iOS Simulator' 'visionOS Simulator'; do
 	print -r -- "Building for $platform…"
 	log=$work/build-${platform// /-}.log
-	if ! xcodebuild -project TidalSwift.xcodeproj -scheme TidalSwift -configuration Debug -destination "generic/platform=$platform" build >|$log 2>&1; then
+	if ! xcodebuild -project Driftglass.xcodeproj -scheme Driftglass -configuration Debug -destination "generic/platform=$platform" build >|$log 2>&1; then
 		grep -m 20 'error:' $log || true
 		fail "The build for $platform failed. Log: $log"
 	fi
@@ -178,7 +174,7 @@ else
 	-
 
 	<!--
-	Release notes for TidalSwift $version ($build), in Markdown. The first line is the title, the rest
+	Release notes for Driftglass $version ($build), in Markdown. The first line is the title, the rest
 	the text. Delete the sections you don't need. This comment is left out.
 
 	GitHub shows the Markdown. The update notes in the app show plain text, where headings, bold,
@@ -248,26 +244,26 @@ print -r -- "# $title"$'\n\n'"$body" >|$release_body
 
 step "Archiving"
 if (( dry_run )); then
-	archive=$work/TidalSwift.xcarchive
+	archive=$work/Driftglass.xcarchive
 	[[ -e $archive ]] && trash "$archive"
 else
-	archive=~/Library/Developer/Xcode/Archives/$(date +%F)/"TidalSwift $tag.xcarchive"
+	archive=~/Library/Developer/Xcode/Archives/$(date +%F)/"Driftglass $tag.xcarchive"
 	[[ ! -e $archive ]] || fail "There is an archive at $archive already."
 fi
 log=$work/archive.log
-if ! xcodebuild -project TidalSwift.xcodeproj -scheme TidalSwift -configuration Release -destination 'generic/platform=macOS' -allowProvisioningUpdates -archivePath "$archive" archive >|$log 2>&1; then
+if ! xcodebuild -project Driftglass.xcodeproj -scheme Driftglass -configuration Release -destination 'generic/platform=macOS' -allowProvisioningUpdates -archivePath "$archive" archive >|$log 2>&1; then
 	grep -m 20 'error:' $log || true
 	if grep -q errSecInternalComponent $log; then
 		print -r -- "Signing needs the login keychain. Unlock it with: security unlock-keychain ~/Library/Keychains/login.keychain-db"
 	fi
 	fail "Archiving failed. Log: $log"
 fi
-app=$archive/Products/Applications/TidalSwift.app
+app=$archive/Products/Applications/Driftglass.app
 [[ $(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Contents/Info.plist") == $version ]] || fail "The archived app has the wrong version."
 [[ $(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$app/Contents/Info.plist") == $build ]] || fail "The archived app has the wrong build."
 codesign --verify --deep --strict "$app" || fail "The archived app's signature isn't valid."
 
-zip=$work/TidalSwift.zip
+zip=$work/Driftglass.zip
 [[ -e $zip ]] && trash "$zip"
 ditto -c -k --sequesterRsrc --keepParent "$app" "$zip"
 sha=$(shasum -a 256 "$zip" | cut -d ' ' -f 1)
@@ -277,13 +273,13 @@ print -r -- "Archive: $archive"
 
 step "Adding the release to the feed"
 feed=$work/feed-new.json
-jq -c \
+jq --tab \
 	--arg title "$title" \
 	--arg text "$feed_text" \
 	--arg version "$feed_version" \
 	--arg build "$build" \
 	--arg info "$repo_url/releases/tag/$tag" \
-	--arg download "$repo_url/releases/download/$tag/TidalSwift.zip" \
+	--arg download "$repo_url/releases/download/$tag/Driftglass.zip" \
 	--argjson major "${min_os_parts[1]}" \
 	--argjson minor "${min_os_parts[2]:-0}" \
 	--argjson patch "${min_os_parts[3]:-0}" \
@@ -297,9 +293,40 @@ jq -c \
 		version: $version,
 		downloadUrl: $download
 	}] + .items' \
-	"$work/feed-old.json" >|$feed
+	"$feed_file" >|$feed
 # The date counts seconds since 2001, as Swift's JSONEncoder writes it
-jq -e --slurpfile old "$work/feed-old.json" '.items[1:] == $old[0].items and del(.items) == ($old[0] | del(.items))' "$feed" >/dev/null || fail "The new feed doesn't keep the old items."
+jq -e --slurpfile old "$feed_file" '.items[1:] == $old[0].items and del(.items) == ($old[0] | del(.items))' "$feed" >/dev/null || fail "The new feed doesn't keep the old items."
+
+# MARK: Cask
+
+write_cask() {
+	mkdir -p "${1:h}"
+	cat >|$1 <<-EOF
+	cask "driftglass" do
+	  version "$tag"
+	  sha256 "$sha"
+
+	  url "$repo_url/releases/download/#{version}/Driftglass.zip"
+	  name "Driftglass"
+	  desc "Tidal client with a Liquid Glass interface and offline playback"
+	  homepage "$repo_url"
+
+	  depends_on macos: :$macos_name
+
+	  app "Driftglass.app"
+
+	  # The app isn't notarized, so Gatekeeper would refuse to open it
+	  postflight_steps do
+	    run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{appdir}}/Driftglass.app"]
+	  end
+
+	  zap trash: "~/Library/Containers/boo.corvid.driftglass"
+	end
+	EOF
+}
+# Checked before anything is published
+write_cask "$work/Casks/driftglass.rb"
+brew style "$work/Casks/driftglass.rb" || fail "The cask doesn't pass brew style."
 
 # MARK: Summary
 
@@ -319,7 +346,7 @@ if (( dry_run )); then
 	print -r -- "A real run would now:"
 	print -r -- "- tag HEAD as $tag and push main and the tag"
 	print -r -- "- create the GitHub release $tag with the zip"
-	print -r -- "- upload the feed to $FEED_SFTP_HOST and check $feed_url"
+	print -r -- "- add the release to $feed_file, commit and push it"
 	print -r -- "- set the cask to $tag with SHA-256 $sha and macOS $macos_name, commit and push the tap"
 	print -r -- "- install the app to /Applications"
 	print -r -- ""
@@ -338,50 +365,46 @@ git push -q origin main "refs/tags/$tag"
 step "Creating the GitHub release"
 release_flags=()
 (( prerelease )) && release_flags+=--prerelease
-gh release create "$tag" "$zip" --title "$version ($build)" --notes-file "$release_body" --verify-tag $release_flags
+gh release create "$tag" "$zip" --repo "$repo" --title "$version ($build)" --notes-file "$release_body" --verify-tag $release_flags
 mkdir -p "$work/check"
-gh release download "$tag" -p TidalSwift.zip -D "$work/check" --clobber
-[[ $(shasum -a 256 "$work/check/TidalSwift.zip" | cut -d ' ' -f 1) == $sha ]] || fail "The zip on GitHub doesn't match the built one."
+gh release download "$tag" --repo "$repo" -p Driftglass.zip -D "$work/check" --clobber
+[[ $(shasum -a 256 "$work/check/Driftglass.zip" | cut -d ' ' -f 1) == $sha ]] || fail "The zip on GitHub doesn't match the built one."
 
-step "Uploading the feed"
-askpass=$work/askpass.sh
-print -r -- "#!/bin/sh
-exec security find-internet-password -s '$FEED_SFTP_HOST' -a '$FEED_SFTP_USER' -w" >|$askpass
-chmod 700 "$askpass"
-SSH_ASKPASS=$askpass SSH_ASKPASS_REQUIRE=force sftp -q -o PreferredAuthentications=password,keyboard-interactive "$FEED_SFTP_USER@$FEED_SFTP_HOST" >/dev/null <<EOF
-put "$feed" "$FEED_SFTP_PATH"
-EOF
-# sftp doesn't fail on a failed command when reading them from stdin, so this checks the result
-curl -sSfL -H 'Cache-Control: no-cache' "$feed_url" | cmp -s - "$feed" || fail "The live feed doesn't match the new one. Upload $feed by hand."
+# After the release, so the app never offers a download that doesn't exist yet
+step "Adding the release to the update feed"
+cp "$feed" "$feed_file"
+git commit -qm "Add $tag to the update feed" -- "$feed_file"
+git push -q origin main
+gh api "repos/$repo/contents/$feed_file?ref=main" -H 'Accept: application/vnd.github.raw' | cmp -s - "$feed" || fail "The feed on GitHub doesn't match the new one. Check $feed_file on main."
 
 step "Updating the Homebrew cask"
 git -C "$tap" pull -q --ff-only
-sed -i '' -E "s/^  version \".*\"$/  version \"$tag\"/; s/^  sha256 \".*\"$/  sha256 \"$sha\"/; s/^  depends_on macos: :.*$/  depends_on macos: :$macos_name/" "$cask"
-grep -qx "  version \"$tag\"" "$cask" && grep -qx "  sha256 \"$sha\"" "$cask" && grep -qx "  depends_on macos: :$macos_name" "$cask" || fail "Couldn't set the version, SHA-256 and minimum macOS in $cask."
-brew style melgu/tap
-git -C "$tap" commit -qam "tidalswift $tag"
+write_cask "$cask"
+brew style "$cask"
+git -C "$tap" add Casks/driftglass.rb
+git -C "$tap" commit -qm "driftglass $tag"
 git -C "$tap" push -q
 
 step "Installing to /Applications"
 install=1
-if pgrep -xq TidalSwift; then
-	if ask "TidalSwift is running. Quit it to install $tag?"; then
-		osascript -e 'quit app "TidalSwift"'
+if pgrep -xq Driftglass; then
+	if ask "Driftglass is running. Quit it to install $tag?"; then
+		osascript -e 'quit app "Driftglass"'
 		for _ in {1..20}; do
-			pgrep -xq TidalSwift || break
+			pgrep -xq Driftglass || break
 			sleep 1
 		done
-		! pgrep -xq TidalSwift || fail "TidalSwift didn't quit. Install it from $app by hand."
+		! pgrep -xq Driftglass || fail "Driftglass didn't quit. Install it from $app by hand."
 	else
 		install=0
 		print -r -- "Skipped. The app is in $app."
 	fi
 fi
 if (( install )); then
-	[[ -e /Applications/TidalSwift.app ]] && trash /Applications/TidalSwift.app
-	ditto "$app" /Applications/TidalSwift.app
-	[[ $(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' /Applications/TidalSwift.app/Contents/Info.plist) == $build ]] || fail "The installed app has the wrong build."
-	codesign --verify --deep --strict /Applications/TidalSwift.app || fail "The installed app's signature isn't valid."
+	[[ -e /Applications/Driftglass.app ]] && trash /Applications/Driftglass.app
+	ditto "$app" /Applications/Driftglass.app
+	[[ $(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' /Applications/Driftglass.app/Contents/Info.plist) == $build ]] || fail "The installed app has the wrong build."
+	codesign --verify --deep --strict /Applications/Driftglass.app || fail "The installed app's signature isn't valid."
 fi
 
 trash "$work"
