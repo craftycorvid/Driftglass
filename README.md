@@ -13,7 +13,7 @@ It supports all major features of the official Tidal app, including Hi-Res and D
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="README.assets/LiquidGlass-DarkMode.png">
-  <img src="README.assets/LiquidGlass.png" alt="Favorite albums with the queue open">
+  <img src="README.assets/LiquidGlass.png" alt="Albums in the collection with the queue open">
 </picture>
 
 The app is built on [TidalSwiftLib](https://github.com/melgu/TidalSwiftLib), Melvin's Swift library for the Tidal API.
@@ -63,7 +63,7 @@ Unlike the official Tidal app, Driftglass can display new releases by your favor
 
 ### Offline
 
-This is a big one. The official desktop app still doesn't support offline playback – and probably never will. This app does!
+This is a big one. The official desktop app still doesn't support offline playback – and probably never will. This app does! The Offline section shows up in the sidebar as soon as you save something.
 
 ![Offline Tracks](README.assets/OfflineTracks.png)
 
@@ -83,6 +83,8 @@ It even goes a step further. You can download music to your hard drive and do wi
 
 ### Collection
 
+Everything you add to your collection in Tidal is here, too, sorted the way you like.
+
 ![Playlists](README.assets/Playlists.png)
 
 ![Albums](README.assets/Albums.png)
@@ -95,7 +97,11 @@ It even goes a step further. You can download music to your hard drive and do wi
 
 ### Detail Views
 
+The names of artists and albums are links, and album pages show the audio quality.
+
 ![Album View](README.assets/AlbumView.png)
+
+Point at a track and click the play button, or double-click the row.
 
 ![Artist View](README.assets/ArtistView.png)
 
