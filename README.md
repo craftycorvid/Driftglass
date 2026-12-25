@@ -24,10 +24,6 @@ Melvin also makes [TidalSwiftCLI](https://github.com/melgu/TidalSwiftCLI), a `ti
 
 ## Download
 
-> [!NOTE]
->
-> The first Driftglass release isn't out yet. Until then, you can [build it yourself](#build-it-yourself).
-
 The easiest way is [Homebrew](https://brew.sh), which also takes care of the steps below:
 
 ```sh
