@@ -104,6 +104,7 @@ private struct TrackInfoView: View {
 	let session: Session
 	
 	@Environment(QueueInfo.self) private var queueInfo
+	@Environment(ViewState.self) private var viewState
 	
 	var body: some View {
 		HStack(spacing: 4) {
@@ -128,14 +129,19 @@ private struct TrackInfoView: View {
 							}
 						}
 						.help(trackToolTipString(for: track))
-						Text(track.artists.formArtistString())
+						ArtistLinks(artists: track.artists, wraps: false)
 							.font(.callout)
 							.foregroundStyle(.secondaryText)
+							// Otherwise the help belongs to the first artist
+							.accessibilityElement(children: .contain)
 							.help(track.artists.formArtistString())
-						Text(track.album.title)
-							.font(.caption)
-							.foregroundStyle(.secondaryText)
-							.help(track.album.title)
+						Button(track.album.title) {
+							viewState.push(album: track.album)
+						}
+						.buttonStyle(.plainHoverLink)
+						.font(.caption)
+						.foregroundStyle(.secondaryText)
+						.help(track.album.title)
 					}
 					.lineLimit(1)
 				}

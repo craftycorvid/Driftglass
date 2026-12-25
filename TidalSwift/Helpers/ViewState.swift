@@ -137,12 +137,16 @@ final class ViewState {
 		refreshCurrentView()
 	}
 	
+	/// Does nothing if the artist is shown already
 	func push(artist: Artist) {
+		guard stack.last?.viewType != .artist || stack.last?.artist?.id != artist.id else { return }
 		let view = TidalSwiftView(viewType: .artist, artist: artist)
 		push(view: view)
 	}
 	
+	/// Does nothing if the album is shown already
 	func push(album: Album) {
+		guard stack.last?.viewType != .album || stack.last?.album?.id != album.id else { return }
 		let view = TidalSwiftView(viewType: .album, album: album)
 		push(view: view)
 	}
