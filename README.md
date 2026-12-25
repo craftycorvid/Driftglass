@@ -6,6 +6,11 @@ Tidal Music Streaming Client for macOS, written in Swift
 
 It supports all major features of the official Tidal app, including Hi-Res and Dolby Atmos, while adding additional ones, like New Releases, automatic Dark Mode, Downloads & Offline Playback – all while being only 1/10th the size of the official app.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="README.assets/LiquidGlass-DarkMode.png">
+  <img src="README.assets/LiquidGlass.png" alt="Favorite albums with the queue open">
+</picture>
+
 The app is built on [TidalSwiftLib](https://github.com/melgu/TidalSwiftLib), my Swift library for the Tidal API.
 
 > [!IMPORTANT]
@@ -39,6 +44,8 @@ xattr -d com.apple.quarantine /Applications/TidalSwift.app
 
 ## Impressions
 
+The artists, albums and covers in these screenshots are made up.
+
 ### New Releases
 
 Unlike the official Tidal app, TidalSwift can display new releases by your favorite artists.
@@ -49,7 +56,7 @@ Unlike the official Tidal app, TidalSwift can display new releases by your favor
 
 This is a big one. The official desktop app still doesn't support offline playback – and probably never will. This app does!
 
-![Album View](README.assets/AlbumView.png)
+![Offline Tracks](README.assets/OfflineTracks.png)
 
 ### Downloads
 
@@ -89,7 +96,7 @@ It even goes a step further. You can download music to your hard drive and do wi
 
 ### Live Lyrics
 
-<img src="README.assets/Lyrics.png" alt="Lyrics" width="400">
+![Lyrics](README.assets/Lyrics.png)
 
 ### Credits
 
