@@ -24,18 +24,16 @@ Melvin also makes [TidalSwiftCLI](https://github.com/melgu/TidalSwiftCLI), a `ti
 
 ## Download
 
-The easiest way is [Homebrew](https://brew.sh), which also takes care of the steps below:
+The easiest way is [Homebrew](https://brew.sh):
 
 ```sh
 brew install --cask craftycorvid/tap/driftglass
 ```
 
 Or download the latest version [here](https://github.com/craftycorvid/Driftglass/releases).
-After downloading and unpacking the Driftglass.zip, move the app to the Applications folder. Because the app isn't notarized by Apple, you need to explicitly allow it after the first start in the Privacy & Security system settings. Alternatively, you can execute this:
+After downloading and unpacking the Driftglass.zip, move the app to the Applications folder.
 
-```sh
-xattr -d com.apple.quarantine /Applications/Driftglass.app
-```
+The app is notarized by Apple, so macOS only asks for confirmation the first time you open it.
 
 Driftglass and TidalSwift can be installed side by side. Each has its own login, settings and offline library.
 
