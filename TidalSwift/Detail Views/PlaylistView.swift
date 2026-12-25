@@ -63,9 +63,9 @@ struct PlaylistView: View {
 					.help(description)
 			}
 			Text(contents(of: playlist))
-				.foregroundStyle(.secondary)
+				.foregroundStyle(.secondaryText)
 			Text("Created: \(DateFormatter.dateOnly.string(from: playlist.created)) · Last updated: \(DateFormatter.dateOnly.string(from: playlist.lastUpdated))")
-				.foregroundStyle(.secondary)
+				.foregroundStyle(.secondaryText)
 		} actions: {
 			FavoriteButton(isFavorite: favoritesState.contains(playlist: playlist)) {
 				await favoritesState.addPlaylist(playlistId: playlist.uuid)

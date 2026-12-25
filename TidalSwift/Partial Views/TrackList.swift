@@ -129,13 +129,13 @@ private struct TrackRowLayout<Title: View, Accessories: View, Menu: View>: View 
 				.frame(minWidth: 170, maxWidth: .infinity, alignment: .leading)
 			if let artist {
 				Text(artist)
-					.foregroundStyle(.secondary)
+					.foregroundStyle(.secondaryText)
 					.frame(maxWidth: .infinity, alignment: .leading)
 					.help(artist)
 			}
 			if let album {
 				Text(album)
-					.foregroundStyle(.secondary)
+					.foregroundStyle(.secondaryText)
 					.frame(maxWidth: .infinity, alignment: .leading)
 					.help(album)
 			}
@@ -147,7 +147,7 @@ private struct TrackRowLayout<Title: View, Accessories: View, Menu: View>: View 
 					.accessibilityHidden(!isOffline)
 				Text(secondsToHoursMinutesSecondsString(seconds: duration))
 					.font(.callout.monospacedDigit())
-					.foregroundStyle(.secondary)
+					.foregroundStyle(.secondaryText)
 					.frame(minWidth: 50, alignment: .trailing)
 					.padding(.trailing, 6)
 				HStack(spacing: 2) {
@@ -216,7 +216,7 @@ private struct VideoRow<Menu: View>: View {
 		} menu: {
 			menu
 		}
-		.foregroundStyle(video.streamReady ? .primary : .secondary)
+		.dimmed(!video.streamReady)
 	}
 }
 
@@ -266,7 +266,7 @@ private struct TrackRow<Menu: View>: View {
 				} else {
 					Text("\(trackNumber ?? track.trackNumber)")
 						.font(.callout.monospacedDigit())
-						.foregroundStyle(.secondary)
+						.foregroundStyle(.secondaryText)
 						.frame(minWidth: 24, alignment: .trailing)
 				}
 				HStack(spacing: 4) {
@@ -275,7 +275,7 @@ private struct TrackRow<Menu: View>: View {
 						.foregroundStyle(isCurrent ? AnyShapeStyle(Color.playingHighlight) : AnyShapeStyle(.foreground))
 					if let version = track.version {
 						Text(version)
-							.foregroundStyle(.secondary)
+							.foregroundStyle(.secondaryText)
 							.layoutPriority(-1)
 					}
 					if track.hasAttributes {
@@ -308,7 +308,7 @@ private struct TrackRow<Menu: View>: View {
 		} menu: {
 			menu
 		}
-		.foregroundStyle(track.isPlayable ? .primary : .secondary)
+		.dimmed(!track.isPlayable)
 		.task(id: track.id) {
 			isOffline = offline.isTrackOffline(track: track)
 		}

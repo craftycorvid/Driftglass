@@ -51,7 +51,7 @@ struct SidePanelHeader<Actions: View>: View {
 				if let subtitle {
 					Text(subtitle)
 						.font(.callout)
-						.foregroundStyle(.secondary)
+						.foregroundStyle(.secondaryText)
 				}
 			}
 			.lineLimit(1)

@@ -52,6 +52,7 @@ struct QueueView: View {
 								player.clearQueue(leavingCurrent: true)
 							}
 							.buttonStyle(.borderless)
+							.foregroundStyle(.secondaryText)
 							.disabled(queueInfo.queue.count < 2)
 						}
 						.padding(EdgeInsets(top: 16, leading: 8, bottom: 4, trailing: 8))
@@ -96,13 +97,13 @@ private struct CurrentTrackCard: View {
 			VStack(alignment: .leading, spacing: 2) {
 				Text("Now Playing")
 					.font(.caption)
-					.foregroundStyle(.secondary)
+					.foregroundStyle(.secondaryText)
 				Text(track.title)
 					.font(.headline)
 					.foregroundStyle(Color.playingHighlight)
 				Text(track.artists.formArtistString())
 					.font(.callout)
-					.foregroundStyle(.secondary)
+					.foregroundStyle(.secondaryText)
 			}
 			.lineLimit(1)
 			Spacer(minLength: 0)
@@ -127,13 +128,13 @@ private struct QueueRow: View {
 		HStack(spacing: 10) {
 			Text("\(index + 1)")
 				.font(.callout.monospacedDigit())
-				.foregroundStyle(.secondary)
+				.foregroundStyle(.secondaryText)
 				.frame(minWidth: 20, alignment: .leading)
 			VStack(alignment: .leading, spacing: 1) {
 				Text(track.title)
 				Text(track.artists.formArtistString())
 					.font(.caption)
-					.foregroundStyle(.secondary)
+					.foregroundStyle(.secondaryText)
 			}
 			.lineLimit(1)
 			Spacer(minLength: 5)
@@ -141,7 +142,7 @@ private struct QueueRow: View {
 				player.removeTrack(atIndex: index)
 			}
 			.font(.caption)
-			.foregroundStyle(.secondary)
+			.foregroundStyle(.secondaryText)
 			.buttonStyle(.icon(size: 26))
 			.help("Remove from Queue")
 		}

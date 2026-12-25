@@ -85,11 +85,11 @@ struct FavoritePlaylists: View {
 			}
 			Text("›")
 			Text(folder.name)
-				.foregroundStyle(.primary)
+				.foregroundStyle(Color.primary)
 		}
 		.buttonStyle(.plain)
 		.font(.title3)
-		.foregroundStyle(.secondary)
+		.foregroundStyle(.secondaryText)
 		.lineLimit(1)
 	}
 	

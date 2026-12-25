@@ -123,18 +123,18 @@ private struct TrackInfoView: View {
 								.fontWeight(.semibold)
 							if let version = track.version {
 								Text(version)
-									.foregroundStyle(.secondary)
+									.foregroundStyle(.secondaryText)
 									.layoutPriority(-1)
 							}
 						}
 						.help(trackToolTipString(for: track))
 						Text(track.artists.formArtistString())
 							.font(.callout)
-							.foregroundStyle(.secondary)
+							.foregroundStyle(.secondaryText)
 							.help(track.artists.formArtistString())
 						Text(track.album.title)
 							.font(.caption)
-							.foregroundStyle(.secondary)
+							.foregroundStyle(.secondaryText)
 							.help(track.album.title)
 					}
 					.lineLimit(1)
@@ -176,7 +176,7 @@ private struct PlaybackControls: View {
 				Button("Shuffle", systemImage: "shuffle") {
 					playbackInfo.shuffle.toggle()
 				}
-				.foregroundStyle(playbackInfo.shuffle ? Color.playingHighlight : .secondary)
+				.foregroundStyle(playbackInfo.shuffle ? AnyShapeStyle(Color.playingHighlight) : AnyShapeStyle(.secondaryText))
 				.accessibilityAddTraits(playbackInfo.shuffle ? .isSelected : [])
 				.help("Shuffle")
 				Group {
@@ -198,7 +198,7 @@ private struct PlaybackControls: View {
 					player.playbackInfo.repeatState = player.playbackInfo.repeatState.next()
 					logger.debug("Repeat: \(String(describing: player.playbackInfo.repeatState))")
 				}
-				.foregroundStyle(playbackInfo.repeatState == .off ? .secondary : Color.playingHighlight)
+				.foregroundStyle(playbackInfo.repeatState == .off ? AnyShapeStyle(.secondaryText) : AnyShapeStyle(Color.playingHighlight))
 				.accessibilityValue(repeatStateAccessibilityValue)
 				.help("Repeat")
 			}
@@ -211,7 +211,7 @@ private struct PlaybackControls: View {
 					.frame(minWidth: 32, alignment: .leading)
 			}
 			.font(.caption.monospacedDigit())
-			.foregroundStyle(.secondary)
+			.foregroundStyle(.secondaryText)
 			.opacity(queueInfo.queue.isEmpty ? 0.5 : 1)
 			.disabled(queueInfo.queue.isEmpty)
 		}

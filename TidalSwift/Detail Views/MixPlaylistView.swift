@@ -23,9 +23,9 @@ struct MixPlaylistView: View {
 						cover(of: mix)
 					} info: {
 						Text(mix.subTitle)
-							.foregroundStyle(.secondary)
+							.foregroundStyle(.secondaryText)
 						Text(countText(tracks.count, "Track"))
-							.foregroundStyle(.secondary)
+							.foregroundStyle(.secondaryText)
 					} actions: {
 						EmptyView()
 					}

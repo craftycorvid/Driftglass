@@ -50,7 +50,7 @@ struct VideoGridItem: View {
 			if showArtist {
 				Text(video.artists.formArtistString())
 					.font(.callout)
-					.foregroundStyle(.secondary)
+					.foregroundStyle(.secondaryText)
 			}
 		}
 		.help("\(video.title) – \(video.artists.formArtistString())")

@@ -62,12 +62,12 @@ struct AlbumGridItem: View {
 			if showArtists {
 				Text(album.artists?.formArtistString() ?? album.artist?.name ?? "Unknown Artist")
 					.font(.callout)
-					.foregroundStyle(.secondary)
+					.foregroundStyle(.secondaryText)
 			}
 			if let releaseDate = album.releaseDate {
 				Text(showReleaseDate ? DateFormatter.dateOnly.string(from: releaseDate) : releaseDate.formatted(.dateTime.year()))
 					.font(.callout)
-					.foregroundStyle(.secondary)
+					.foregroundStyle(.secondaryText)
 			}
 		}
 		.help(toolTipString)

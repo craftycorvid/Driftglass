@@ -195,7 +195,7 @@ private struct ArtistResultCard: View {
 			CoverThumbnail(url: artist.pictureUrl(session: session, resolution: 320), size: 112, cornerRadius: 56)
 			VStack(alignment: .leading, spacing: 4) {
 				Text("Artist")
-					.foregroundStyle(.secondary)
+					.foregroundStyle(.secondaryText)
 				Text(artist.name)
 					.font(.largeTitle.bold())
 					.lineLimit(2)
@@ -248,7 +248,7 @@ private struct AlbumResultCard: View {
 				}
 				Text(details)
 					.font(.callout)
-					.foregroundStyle(.secondary)
+					.foregroundStyle(.secondaryText)
 			}
 			.lineLimit(1)
 			Spacer(minLength: 0)

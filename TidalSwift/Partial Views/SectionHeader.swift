@@ -22,6 +22,7 @@ struct SectionHeader: View {
 			if let action {
 				Button(actionTitle, action: action)
 					.buttonStyle(.borderless)
+					.foregroundStyle(.secondaryText)
 			}
 		}
 	}

@@ -46,7 +46,7 @@ struct PlaylistFolderSheetView: View {
 				Text("Delete \(folder.name)?")
 					.font(.headline)
 				Text("Its playlists and folders move to the top level.")
-					.foregroundStyle(.secondary)
+					.foregroundStyle(.secondaryText)
 			}
 			if failed {
 				Text("Tidal didn't accept the change.")

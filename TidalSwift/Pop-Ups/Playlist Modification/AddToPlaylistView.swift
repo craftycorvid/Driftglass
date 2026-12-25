@@ -64,14 +64,14 @@ struct AddToPlaylistView: View {
 					ProgressView()
 				} else {
 					Text("Couldn't load playlists")
-						.foregroundStyle(.secondary)
+						.foregroundStyle(.secondaryText)
 				}
 				
 				Text(showEmptyNameWarning ? "Playlist name can't be empty" : "")
 					.foregroundStyle(.red)
 				
 				Text("Duplicates won't be added")
-					.foregroundStyle(.secondary)
+					.foregroundStyle(.secondaryText)
 				
 				HStack {
 					Button {

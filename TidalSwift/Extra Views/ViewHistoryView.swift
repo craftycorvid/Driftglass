@@ -31,7 +31,7 @@ struct ViewHistoryView: View {
 				}
 				if viewState.history.isEmpty {
 					Text("Empty History")
-						.foregroundStyle(.secondary)
+						.foregroundStyle(.secondaryText)
 				} else {
 					ForEach(viewState.history.reversed()) { view in
 						ViewHistoryViewRow(view: view)

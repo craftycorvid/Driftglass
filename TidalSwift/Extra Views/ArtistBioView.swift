@@ -33,7 +33,7 @@ struct ArtistBioView: View {
 						Text(bio.text)
 						Text("")
 						Text("\(bio.source) – Last Updated: \(bio.lastUpdatedString)")
-							.foregroundStyle(.secondary)
+							.foregroundStyle(.secondaryText)
 							.multilineTextAlignment(.center)
 					}
 					.contextMenu {
@@ -48,7 +48,7 @@ struct ArtistBioView: View {
 					FullscreenLoadingSpinner(.loading)
 				} else {
 					Text("No Bio available")
-						.foregroundStyle(.secondary)
+						.foregroundStyle(.secondaryText)
 					Spacer(minLength: 0)
 				}
 				

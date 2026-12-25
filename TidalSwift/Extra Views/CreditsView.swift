@@ -47,7 +47,7 @@ struct CreditsView: View {
 					FullscreenLoadingSpinner(.loading)
 				} else {
 					Text("No Credits available")
-						.foregroundStyle(.secondary)
+						.foregroundStyle(.secondaryText)
 					Spacer(minLength: 0)
 				}
 			}

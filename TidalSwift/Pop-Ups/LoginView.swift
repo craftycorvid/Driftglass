@@ -136,7 +136,7 @@ struct LoginView: View {
 			
 			Text("After logging in, you can add the other login under Account in the menu bar, to get both Hi-Res and Dolby Atmos.")
 				.font(.callout)
-				.foregroundStyle(.secondary)
+				.foregroundStyle(.secondaryText)
 				.fixedSize(horizontal: false, vertical: true)
 			
 			DisclosureGroup("Log in with a Refresh Token") {
@@ -158,17 +158,17 @@ struct LoginView: View {
 			if !isAdding {
 				ForEach(kind.limitations, id: \.self) { limitation in
 					Label(limitation, systemImage: "xmark.circle")
-						.foregroundStyle(.secondary)
+						.foregroundStyle(.secondaryText)
 				}
 			}
 			if isAdding {
 				Text("Your \(kind.other.name) login stays. Driftglass uses each login for what it does best.")
 					.font(.callout)
-					.foregroundStyle(.secondary)
+					.foregroundStyle(.secondaryText)
 			}
 			Text(kind.loginSteps)
 				.font(.callout)
-				.foregroundStyle(.secondary)
+				.foregroundStyle(.secondaryText)
 		}
 		.fixedSize(horizontal: false, vertical: true)
 	}

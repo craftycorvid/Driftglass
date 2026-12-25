@@ -29,11 +29,36 @@ extension Color {
 }
 
 
+// MARK: - Secondary Text
+
+extension ShapeStyle where Self == SecondaryTextStyle {
+	/// For text next to something more important. The system's `.secondary` is hard to read, with a contrast of only about 3:1 on glass.
+	static var secondaryText: SecondaryTextStyle { .init() }
+}
+
+struct SecondaryTextStyle: ShapeStyle {
+	func resolve(in environment: EnvironmentValues) -> AnyShapeStyle {
+		environment.isDimmed || !environment.isEnabled ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary.opacity(0.7))
+	}
+}
+
+nonisolated private extension EnvironmentValues {
+	@Entry var isDimmed = false
+}
+
+extension View {
+	/// For something that can't be played. Its secondary text gets the same color, as it would be brighter than the title otherwise.
+	func dimmed(_ isDimmed: Bool) -> some View {
+		foregroundStyle(isDimmed ? .secondary : .primary)
+			.environment(\.isDimmed, isDimmed)
+	}
+}
+
 // MARK: - SF Symbols: Colorizing Images
 
 extension View {
 	func secondaryIconColor() -> some View {
-		self.opacity(0.5)
+		self.opacity(0.7)
 	}
 }
 

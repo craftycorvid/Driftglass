@@ -84,12 +84,12 @@ struct LyricsView: View {
 							}
 						} else if track == nil {
 							Text("No track")
-								.foregroundStyle(.secondary)
+								.foregroundStyle(.secondaryText)
 						} else if loadingState == .loading {
 							FullscreenLoadingSpinner(.loading)
 						} else {
 							Text("No Lyrics available")
-								.foregroundStyle(.secondary)
+								.foregroundStyle(.secondaryText)
 						}
 					}
 					.frame(maxWidth: .infinity, alignment: .leading)
@@ -175,7 +175,7 @@ private struct SyncedLyricsLineView: View {
 		Text(line.text.isEmpty ? " " : line.text)
 			.font(.title3)
 			.fontWeight(isActive ? .bold : .regular)
-			.foregroundStyle(isActive ? .primary : .secondary)
+			.foregroundStyle(isActive ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondaryText))
 			.padding(.vertical, 3)
 			.frame(maxWidth: .infinity, alignment: .leading)
 			.contentShape(Rectangle())

@@ -28,7 +28,7 @@ struct MixGridItem: View {
 				.fontWeight(.medium)
 			Text(mix.subTitle)
 				.font(.callout)
-				.foregroundStyle(.secondary)
+				.foregroundStyle(.secondaryText)
 		}
 		.onTapGesture(count: 2, perform: play)
 		.onTapGesture(count: 1, perform: open)

@@ -30,7 +30,7 @@ struct PlaylistFolderGridItem: View {
 			if let numberOfItems = folder.numberOfItems {
 				Text("\(numberOfItems) \(numberOfItems == 1 ? "Item" : "Items")")
 					.font(.callout)
-					.foregroundStyle(.secondary)
+					.foregroundStyle(.secondaryText)
 			}
 		}
 		.help(folder.name)

@@ -48,7 +48,7 @@ struct AccountInfoView: View {
 					FullscreenLoadingSpinner(.loading)
 				} else {
 					Text("Cannot access user or subscription info")
-						.foregroundStyle(.secondary)
+						.foregroundStyle(.secondaryText)
 					Spacer(minLength: 0)
 				}
 			}

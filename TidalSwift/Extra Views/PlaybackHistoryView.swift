@@ -34,7 +34,7 @@ struct PlaybackHistoryView: View {
 				}
 				if queueInfo.history.isEmpty {
 					Text("Empty History")
-						.foregroundStyle(.secondary)
+						.foregroundStyle(.secondaryText)
 				} else {
 					ForEach(Array(queueInfo.history.enumerated()).reversed(), id: \.offset) { index, track in
 						HStack {

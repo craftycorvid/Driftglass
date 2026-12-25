@@ -54,11 +54,11 @@ struct AlbumView: View {
 				.font(.title3)
 			HStack(spacing: 6) {
 				Text(details(of: album))
+					.foregroundStyle(.secondaryText)
 				if album.hasAttributes {
 					album.attributeHStack
 				}
 			}
-			.foregroundStyle(.secondary)
 		} actions: {
 			FavoriteButton(isFavorite: favoritesState.contains(album: album)) {
 				await favoritesState.addAlbum(albumId: album.id)
