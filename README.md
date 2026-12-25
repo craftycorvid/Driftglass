@@ -1,4 +1,7 @@
-<img src="README.assets/Icon.png" alt="Icon" width="128">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="README.assets/Icon-DarkMode.png">
+  <img src="README.assets/Icon.png" alt="Icon" width="128">
+</picture>
 
 # Driftglass
 
