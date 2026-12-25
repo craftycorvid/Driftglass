@@ -381,7 +381,7 @@ private struct PageView: View {
 				}
 			} else {
 				Color.clear
-					.pageTitle("TidalSwift")
+					.pageTitle("Driftglass")
 			}
 		}
 	}

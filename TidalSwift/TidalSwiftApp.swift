@@ -22,7 +22,7 @@ struct TidalSwiftApp: App {
 	#endif
 	
 	var body: some Scene {
-		WindowGroup("TidalSwift") {
+		WindowGroup("Driftglass") {
 			ContentView(
 				loginInfo: appModel.loginInfo,
 				playlistEditingValues: appModel.playlistEditingValues,
@@ -54,7 +54,7 @@ struct TidalSwiftApp: App {
 				}
 				Button("Cancel", role: .cancel) {}
 			} message: {
-				Text("This removes your logins, all offline content and TidalSwift's settings from this Mac.")
+				Text("This removes your logins, all offline content and Driftglass's settings from this Mac.")
 			}
 			.alert("Remove All Offline Content?", isPresented: $appModel.confirmsOfflineRemoval) {
 				Button("Remove", role: .destructive) {
@@ -771,7 +771,7 @@ private struct TidalSwiftCommands: Commands {
 		}
 		
 		CommandGroup(replacing: .appTermination) {
-			Button("Quit TidalSwift") {
+			Button("Quit Driftglass") {
 				appModel.quit()
 			}
 			.keyboardShortcut("q", modifiers: .command)

@@ -204,7 +204,8 @@ public final class OfflineDB {
 public final class Offline {
 	@ObservationIgnored private unowned let session: Session
 	@ObservationIgnored private let downloadStatus: DownloadStatus
-	@ObservationIgnored private let mainPath = "TidalSwift Offline Library"
+	/// Not shared with TidalSwift, as each app's sync deletes files it doesn't know
+	@ObservationIgnored private let mainPath = "Driftglass Offline Library"
 	/// Separate from the tracks, so the track sync doesn't treat video files as leftover tracks and delete them. Files are named "<video ID>.mp4".
 	private var videosPath: String { "\(mainPath)/Videos" }
 	@ObservationIgnored @MainActor

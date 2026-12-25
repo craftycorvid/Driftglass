@@ -44,7 +44,7 @@ extension LoginKind {
 	var loginSteps: String {
 		switch self {
 		case .device: "Confirm the login in the browser."
-		case .pkce: "Log in in the browser, then copy the address of the error page Tidal shows into TidalSwift."
+		case .pkce: "Log in in the browser, then copy the address of the error page Tidal shows into Driftglass."
 		}
 	}
 	
@@ -86,7 +86,7 @@ struct LoginView: View {
 		ScrollView {
 			VStack(spacing: 16) {
 				Image("Icon")
-				Text("TidalSwift")
+				Text("Driftglass")
 					.font(.largeTitle.bold())
 				
 				if let kind {
@@ -162,7 +162,7 @@ struct LoginView: View {
 				}
 			}
 			if isAdding {
-				Text("Your \(kind.other.name) login stays. TidalSwift uses each login for what it does best.")
+				Text("Your \(kind.other.name) login stays. Driftglass uses each login for what it does best.")
 					.font(.callout)
 					.foregroundStyle(.secondary)
 			}

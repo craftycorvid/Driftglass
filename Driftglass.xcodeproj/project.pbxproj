@@ -12,19 +12,19 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		B07C89A62F49F7B800078B50 /* TidalSwift.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TidalSwift.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B07C89A62F49F7B800078B50 /* Driftglass.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Driftglass.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B086897A2F49F81000514D0E /* AGENTS.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = AGENTS.md; sourceTree = "<group>"; };
 		B086897B2F49F81000514D0E /* CLAUDE.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CLAUDE.md; sourceTree = "<group>"; };
 		B086897C2F49F81800514D0E /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		B0C6B9CD2F4AA39400C2BF60 /* Exceptions for "TidalSwift" folder in "TidalSwift" target */ = {
+		B0C6B9CD2F4AA39400C2BF60 /* Exceptions for "TidalSwift" folder in "Driftglass" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
 			);
-			target = B07C89A52F49F7B800078B50 /* TidalSwift */;
+			target = B07C89A52F49F7B800078B50 /* Driftglass */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
@@ -32,7 +32,7 @@
 		B07C89A82F49F7B800078B50 /* TidalSwift */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				B0C6B9CD2F4AA39400C2BF60 /* Exceptions for "TidalSwift" folder in "TidalSwift" target */,
+				B0C6B9CD2F4AA39400C2BF60 /* Exceptions for "TidalSwift" folder in "Driftglass" target */,
 			);
 			path = TidalSwift;
 			sourceTree = "<group>";
@@ -72,7 +72,7 @@
 		B07C89A72F49F7B800078B50 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				B07C89A62F49F7B800078B50 /* TidalSwift.app */,
+				B07C89A62F49F7B800078B50 /* Driftglass.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -80,9 +80,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		B07C89A52F49F7B800078B50 /* TidalSwift */ = {
+		B07C89A52F49F7B800078B50 /* Driftglass */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = B07C89B12F49F7B900078B50 /* Build configuration list for PBXNativeTarget "TidalSwift" */;
+			buildConfigurationList = B07C89B12F49F7B900078B50 /* Build configuration list for PBXNativeTarget "Driftglass" */;
 			buildPhases = (
 				B07C89A22F49F7B800078B50 /* Sources */,
 				B07C89A32F49F7B800078B50 /* Frameworks */,
@@ -95,13 +95,13 @@
 			fileSystemSynchronizedGroups = (
 				B07C89A82F49F7B800078B50 /* TidalSwift */,
 			);
-			name = TidalSwift;
+			name = Driftglass;
 			packageProductDependencies = (
 				B03D3DE02F49FF200044CEA6 /* TidalSwiftLib */,
 				B0E115182F4AA7C3007AF324 /* UpdateNotification */,
 			);
-			productName = TidalSwift;
-			productReference = B07C89A62F49F7B800078B50 /* TidalSwift.app */;
+			productName = Driftglass;
+			productReference = B07C89A62F49F7B800078B50 /* Driftglass.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -119,7 +119,7 @@
 					};
 				};
 			};
-			buildConfigurationList = B07C89A12F49F7B800078B50 /* Build configuration list for PBXProject "TidalSwift" */;
+			buildConfigurationList = B07C89A12F49F7B800078B50 /* Build configuration list for PBXProject "Driftglass" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -137,7 +137,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				B07C89A52F49F7B800078B50 /* TidalSwift */,
+				B07C89A52F49F7B800078B50 /* Driftglass */,
 			);
 		};
 /* End PBXProject section */
@@ -198,7 +198,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
 				DEBUG_INFORMATION_FORMAT = dwarf;
-				DEVELOPMENT_TEAM = V7E5P7292M;
+				DEVELOPMENT_TEAM = 8A6VUJZNZ5;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
@@ -263,7 +263,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				DEVELOPMENT_TEAM = V7E5P7292M;
+				DEVELOPMENT_TEAM = 8A6VUJZNZ5;
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
@@ -292,7 +292,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 76;
-				DEVELOPMENT_TEAM = V7E5P7292M;
+				DEVELOPMENT_TEAM = 8A6VUJZNZ5;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_FILE_ACCESS_DOWNLOADS_FOLDER = readwrite;
 				ENABLE_FILE_ACCESS_MUSIC_FOLDER = readwrite;
@@ -327,7 +327,7 @@
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 14;
 				MARKETING_VERSION = 1.3.3;
-				PRODUCT_BUNDLE_IDENTIFIER = de.melgu.TidalSwift;
+				PRODUCT_BUNDLE_IDENTIFIER = boo.corvid.driftglass;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
 				SDKROOT = auto;
@@ -347,7 +347,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 76;
-				DEVELOPMENT_TEAM = V7E5P7292M;
+				DEVELOPMENT_TEAM = 8A6VUJZNZ5;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_FILE_ACCESS_DOWNLOADS_FOLDER = readwrite;
 				ENABLE_FILE_ACCESS_MUSIC_FOLDER = readwrite;
@@ -382,7 +382,7 @@
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 14;
 				MARKETING_VERSION = 1.3.3;
-				PRODUCT_BUNDLE_IDENTIFIER = de.melgu.TidalSwift;
+				PRODUCT_BUNDLE_IDENTIFIER = boo.corvid.driftglass;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
 				SDKROOT = auto;
@@ -398,7 +398,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		B07C89A12F49F7B800078B50 /* Build configuration list for PBXProject "TidalSwift" */ = {
+		B07C89A12F49F7B800078B50 /* Build configuration list for PBXProject "Driftglass" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				B07C89AF2F49F7B900078B50 /* Debug */,
@@ -407,7 +407,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		B07C89B12F49F7B900078B50 /* Build configuration list for PBXNativeTarget "TidalSwift" */ = {
+		B07C89B12F49F7B900078B50 /* Build configuration list for PBXNativeTarget "Driftglass" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				B07C89B22F49F7B900078B50 /* Debug */,

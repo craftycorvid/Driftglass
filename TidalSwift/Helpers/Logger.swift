@@ -11,6 +11,6 @@ import OSLog
 
 extension Logger {
 	init(category: String) {
-		self.init(subsystem: "de.melgu.TidalSwift", category: category)
+		self.init(subsystem: "boo.corvid.driftglass", category: category)
 	}
 }

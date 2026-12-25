@@ -2,13 +2,13 @@
 
 ## About This Project
 
-TidalSwift is a macOS Tidal Music Streaming Client written in Swift. It supports streaming, offline playback, downloads, lyrics, new releases from favorite artists, and playlist management — all via the unofficial Tidal API.
+Driftglass is a macOS Tidal Music Streaming Client written in Swift, a fork of [TidalSwift](https://github.com/melgu/TidalSwift) with a Liquid Glass UI. It supports streaming, offline playback, downloads, lyrics, new releases from favorite artists, and playlist management — all via the unofficial Tidal API.
 
 ## Project Structure & Module Organization
 
-`TidalSwift` contains the macOS app target (views, UI helpers, assets, and app lifecycle code).
+`TidalSwift` contains the macOS app target (views, UI helpers, assets, and app lifecycle code). The folder and type names like `TidalSwiftAppModel` keep the original name, so changes from the original project still merge. Everything users see says Driftglass.
 The API/client library (session endpoints, codable models, downloads, metadata, and networking) lives in its own repo, [TidalSwiftLib](https://github.com/melgu/TidalSwiftLib), usually checked out next to this one at `../TidalSwiftLib`. The `tidal` command line tool and its MCP server live in [TidalSwiftCLI](https://github.com/melgu/TidalSwiftCLI), which depends on the library as well. Each repo has its own guidelines; read the library's `AGENTS.md` before changing it.
-`TidalSwift.xcodeproj` defines the shared `TidalSwift` scheme. The app is released for macOS only for now. iOS and visionOS versions are planned but still need their UI work, so the target already supports both and has to keep compiling for them: guard AppKit code with `#if canImport(AppKit)` and check new code with an iOS and a visionOS Simulator build. It depends on TidalSwiftLib by its GitHub URL, up to the next minor version, as the library is below 1.0.0 and a minor version can break its API.
+`Driftglass.xcodeproj` defines the shared `Driftglass` scheme. The app is released for macOS only for now. iOS and visionOS versions are planned but still need their UI work, so the target already supports both and has to keep compiling for them: guard AppKit code with `#if canImport(AppKit)` and check new code with an iOS and a visionOS Simulator build. It depends on TidalSwiftLib by its GitHub URL, up to the next minor version, as the library is below 1.0.0 and a minor version can break its API.
 `README.assets` stores images used in project documentation, not runtime app assets.
 `docs` holds developer notes: API research, investigations, and plans for larger changes. Check it for background before working on a related area, and add findings there that are worth keeping but don't belong in code comments.
 
@@ -43,9 +43,9 @@ All state objects are `@Observable` classes, injected with `.environment(_:)` an
 
 Use Xcode's MCP if possible.
 
-- `open TidalSwift.xcodeproj`
+- `open Driftglass.xcodeproj`
   Open the project in Xcode.
-- `xcodebuild -project TidalSwift.xcodeproj -scheme TidalSwift -configuration Debug build`
+- `xcodebuild -project Driftglass.xcodeproj -scheme Driftglass -configuration Debug build`
   Build the macOS app from CLI.
 
 There is no automated test suite. If `xcodebuild` fails due to local simulator/cache issues, build directly in Xcode and capture the exact error in the PR.
@@ -58,7 +58,7 @@ Prefer `async/await` over callback-style APIs for new async work (the codebase w
 Never mess with indentation or whitespace on unrelated lines, but make sure that new or edited blocks have correct indentation.
 Blank lines inside a type or function carry the indentation of the surrounding block (e.g. a single tab between two methods), they are not left empty. Only blank lines at the top level of a file are empty. Editors and tools tend to strip this whitespace, so check the diff of new or edited code for bare blank lines (`git diff | grep -n '^+$'`).
 Default Actor Isolation is set to `MainActor` and Approachable Concurrency is enabled.
-Log with OSLog instead of `print`: declare `private let logger = Logger(category: "<FileName>")` per file, using the `Logger(category:)` init in `TidalSwift/Helpers/Logger.swift` (subsystem `de.melgu.TidalSwift`). Log tokens, credentials and request headers only with `privacy: .private`, never `.public`.
+Log with OSLog instead of `print`: declare `private let logger = Logger(category: "<FileName>")` per file, using the `Logger(category:)` init in `TidalSwift/Helpers/Logger.swift` (subsystem `boo.corvid.driftglass`). Log tokens, credentials and request headers only with `privacy: .private`, never `.public`.
 
 ## Commit & Pull Request Guidelines
 
