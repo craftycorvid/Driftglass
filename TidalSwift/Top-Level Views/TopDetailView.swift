@@ -51,25 +51,45 @@ private struct SidebarView: View {
 	
 	var body: some View {
 		List(selection: $selection) {
-			Section("News") {
+			Section {
 				Label("New Releases", systemImage: "sparkles").tag(ViewType.newReleases)
 				Label("My Mixes", systemImage: "square.stack.3d.up").tag(ViewType.myMixes)
+			} header: {
+				SidebarHeader("News")
 			}
-			Section("Favorites") {
+			Section {
 				Label("Playlists", systemImage: "music.note.list").tag(ViewType.favoritePlaylists)
 				Label("Albums", systemImage: "square.stack").tag(ViewType.favoriteAlbums)
 				Label("Tracks", systemImage: "music.note").tag(ViewType.favoriteTracks)
 				Label("Videos", systemImage: "play.rectangle").tag(ViewType.favoriteVideos)
 				Label("Artists", systemImage: "music.mic").tag(ViewType.favoriteArtists)
+			} header: {
+				SidebarHeader("Favorites")
 			}
-			Section("Offline") {
+			Section {
 				Label("Playlists", systemImage: "music.note.list").tag(ViewType.offlinePlaylists)
 				Label("Albums", systemImage: "square.stack").tag(ViewType.offlineAlbums)
 				Label("Tracks", systemImage: "music.note").tag(ViewType.offlineTracks)
 				Label("Videos", systemImage: "play.rectangle").tag(ViewType.offlineVideos)
+			} header: {
+				SidebarHeader("Offline")
 			}
 		}
 		.listStyle(.sidebar)
+	}
+}
+
+/// The system's own header color is hard to read, with a contrast of only about 2:1. Even `.secondary` only gets to 3:1 here.
+private struct SidebarHeader: View {
+	let title: LocalizedStringKey
+	
+	init(_ title: LocalizedStringKey) {
+		self.title = title
+	}
+	
+	var body: some View {
+		Text(title)
+			.foregroundStyle(Color.primary.opacity(0.7))
 	}
 }
 
