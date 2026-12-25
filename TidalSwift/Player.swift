@@ -670,7 +670,7 @@ class Player {
 			return "ATMOS"
 		}
 		if let currentStreamQuality {
-			return qualityToString(quality: currentStreamQuality)
+			return currentStreamQuality.label
 		}
 		guard let quality = queueInfo.queue[queueInfo.currentIndex].audioQuality else {
 			return ""
@@ -690,36 +690,13 @@ class Player {
 			chosenQuality = .low
 		}
 		
-		return qualityToString(quality: chosenQuality)
+		return chosenQuality.label
 	}
 	
 	func maxQualityString() -> String {
 		guard !queueInfo.queue.isEmpty else {
 			return ""
 		}
-		let track = queueInfo.queue[queueInfo.currentIndex]
-		// Tidal reports Atmos-only tracks as LOW, which says nothing about the Atmos stream
-		guard track.hasStereo else {
-			return track.hasDolbyAtmos ? "ATMOS" : ""
-		}
-		guard let quality = track.audioQuality else {
-			return ""
-		}
-		
-		let stereoQuality = track.hasHiRes ? "MAX" : qualityToString(quality: quality)
-		return stereoQuality + (track.hasDolbyAtmos ? " · ATMOS" : "")
-	}
-	
-	private func qualityToString(quality: AudioQuality) -> String {
-		switch quality {
-		case .low:
-			return "LOW 96"
-		case .medium:
-			return "LOW 320"
-		case .high:
-			return "HIGH"
-		case .max:
-			return "MAX"
-		}
+		return queueInfo.queue[queueInfo.currentIndex].maxQualityString
 	}
 }

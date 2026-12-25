@@ -55,8 +55,20 @@ struct AlbumView: View {
 			HStack(spacing: 6) {
 				Text(details(of: album))
 					.foregroundStyle(.secondaryText)
-				if album.hasAttributes {
-					album.attributeHStack
+				// The badge replaces the symbols for Hi-Res and Dolby Atmos
+				Group {
+					if album.explicit ?? false {
+						Image(systemName: "e.square")
+					}
+					if album.audioModes?.contains(.sony360RealityAudio) ?? false {
+						Image(systemName: "headphones")
+					}
+				}
+				.secondaryIconColor()
+				if !album.maxQualityString.isEmpty {
+					QualityBadge(quality: album.maxQualityString, isSmall: true)
+						.fixedSize()
+						.help("Maximum available quality: \(album.maxQualityString)")
 				}
 			}
 		} actions: {

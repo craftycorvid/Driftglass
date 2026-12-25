@@ -1,0 +1,59 @@
+//
+//  AudioQuality+Label.swift
+//  TidalSwift
+//
+//  Copyright © 2026 Melvin Gundlach. All rights reserved.
+//
+
+import TidalSwiftLib
+
+extension AudioQuality {
+	/// The short name shown in a badge
+	var label: String {
+		switch self {
+		case .low:
+			"LOW 96"
+		case .medium:
+			"LOW 320"
+		case .high:
+			"HIGH"
+		case .max:
+			"MAX"
+		}
+	}
+}
+
+/// Something with details about the audio versions it's available in
+protocol AudioVersions {
+	var audioQuality: AudioQuality? { get }
+	var hasHiRes: Bool { get }
+	var hasDolbyAtmos: Bool { get }
+	var hasStereo: Bool { get }
+}
+
+extension AudioVersions {
+	/// The highest available quality, like "MAX · ATMOS". Empty if it's unknown.
+	var maxQualityString: String {
+		// Tidal reports Atmos-only music as LOW, which says nothing about the Atmos stream
+		guard hasStereo else {
+			return hasDolbyAtmos ? "ATMOS" : ""
+		}
+		guard let quality = hasHiRes ? .max : audioQuality else {
+			return ""
+		}
+		return quality.label + (hasDolbyAtmos ? " · ATMOS" : "")
+	}
+}
+
+extension Track: AudioVersions {}
+
+extension Album: AudioVersions {
+	var hasDolbyAtmos: Bool {
+		audioModes?.contains(.dolbyAtmos) ?? false
+	}
+	
+	var hasStereo: Bool {
+		guard let audioModes else { return true }
+		return audioModes.contains(.stereo) || audioModes.contains(.mono)
+	}
+}

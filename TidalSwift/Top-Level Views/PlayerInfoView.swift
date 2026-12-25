@@ -242,24 +242,8 @@ private struct QualityPill: View {
 		let hasHigherMaximum = !maximum.isEmpty && maximum != current
 		
 		if !current.isEmpty {
-			HStack(spacing: 5) {
-				Text(current)
-					.fontWeight(.semibold)
-				if hasHigherMaximum {
-					Text(maximum)
-						.opacity(0.75)
-				}
-			}
-			.font(.caption)
-			.lineLimit(1)
-			.foregroundStyle(Color.qualityForeground)
-			.padding(.horizontal, 12)
-			.frame(height: 28)
-			.background(Color.qualityBackground, in: .capsule)
-			.help(hasHigherMaximum ? "Current quality: \(current)\nMaximum available quality: \(maximum)" : "Current quality: \(current)")
-			.accessibilityElement()
-			.accessibilityLabel("Audio Quality")
-			.accessibilityValue(hasHigherMaximum ? "\(current), up to \(maximum)" : current)
+			QualityBadge(quality: current, maximum: hasHigherMaximum ? maximum : nil)
+				.help(hasHigherMaximum ? "Current quality: \(current)\nMaximum available quality: \(maximum)" : "Current quality: \(current)")
 		}
 	}
 }
