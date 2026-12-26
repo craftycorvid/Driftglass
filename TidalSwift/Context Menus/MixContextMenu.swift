@@ -26,7 +26,7 @@ struct MixContextMenu: View {
 			Button {
 				Task {
 					if let tracks = await session.mixPlaylistTracks(mixId: mix.id) {
-						player.add(tracks: tracks, .now)
+						player.add(tracks: tracks, .now, source: .mix(mix.id))
 					}
 				}
 			} label: {
@@ -35,7 +35,7 @@ struct MixContextMenu: View {
 			Button {
 				Task {
 					if let tracks = await session.mixPlaylistTracks(mixId: mix.id) {
-						player.add(tracks: tracks, .next)
+						player.add(tracks: tracks, .next, source: .mix(mix.id))
 					}
 				}
 			} label: {
@@ -44,7 +44,7 @@ struct MixContextMenu: View {
 			Button {
 				Task {
 					if let tracks = await session.mixPlaylistTracks(mixId: mix.id) {
-						player.add(tracks: tracks, .last)
+						player.add(tracks: tracks, .last, source: .mix(mix.id))
 					}
 				}
 			} label: {

@@ -133,7 +133,7 @@ struct ArtistView: View {
 			.padding(.horizontal, PAGEPADDING)
 			TrackList(tracks: showsAllTopTracks ? topTracks : Array(topTracks.prefix(shortTopTrackCount)),
 					  showCover: true, showAlbumTrackNumber: false,
-					  showArtist: true, showAlbum: true, playlist: nil,
+					  showArtist: true, showAlbum: true, playlist: nil, source: (artist?.id).map(PlaySource.artist),
 					  session: session, player: player)
 		}
 	}

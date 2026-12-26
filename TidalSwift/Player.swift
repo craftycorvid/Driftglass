@@ -22,6 +22,7 @@ class Player {
 	private let avPlayer = AVPlayer()
 	public let playbackInfo = PlaybackInfo()
 	public let queueInfo = QueueInfo()
+	let playReporter: PlayReporter
 	@ObservationIgnored private let nowPlaying: NowPlaying
 	
 	@ObservationIgnored private var timeObserverToken: Any?
@@ -52,6 +53,7 @@ class Player {
 		self.nextAudioQuality = audioQuality
 		self.preferDolbyAtmos = preferDolbyAtmos
 		self.autoplayAfterAddNow = autoplayAfterAddNow
+		self.playReporter = PlayReporter(session: session)
 		self.nowPlaying = NowPlaying(session: session)
 		
 		timeObserverToken = avPlayer.addPeriodicTimeObserver(forInterval: CMTime(seconds: 1, preferredTimescale: 1), queue: nil) { [weak self] _ in
@@ -69,6 +71,7 @@ class Player {
 		timeControlStatusObservation = avPlayer.observe(\.timeControlStatus) { [weak self] _, _ in
 			Task { @MainActor in
 				self?.updateLoading()
+				self?.updatePlayReporter()
 			}
 		}
 		waitingReasonObservation = avPlayer.observe(\.reasonForWaitingToPlay) { [weak self] _, _ in
@@ -296,10 +299,12 @@ class Player {
 		}
 		// Without zero tolerance, the audio can land off the reported time, which offsets the synced lyrics
 		avPlayer.seek(to: CMTime(seconds: seconds, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
+		playReporter.seek(to: seconds)
 		nowPlaying.update(playing: playbackInfo.playing, elapsed: seconds)
 	}
 	
 	private func avSetItem(from track: Track) {
+		playReporter.stop()
 		itemLoadID += 1
 		let loadID = itemLoadID
 		isFetchingStream = true
@@ -339,16 +344,19 @@ class Player {
 		// Otherwise seeking in a progressive stream only estimates the position
 		let assetOptions = [AVURLAssetPreferPreciseDurationAndTimingKey: true]
 		let asset: AVURLAsset
+		let playedStream: AudioStream
 		let isDolbyAtmos: Bool
 		var streamQuality: AudioQuality?
 		if let offlineStream = await offline.stream(for: track) {
 			asset = AVURLAsset(url: offlineStream.url, options: assetOptions)
+			playedStream = offlineStream
 			isDolbyAtmos = offlineStream.isDolbyAtmos
 			logger.debug("Play \(track.title) from offline URL\(offlineStream.isDolbyAtmos ? " (Dolby Atmos)" : ""): \(offlineStream.url)")
 		} else {
 			if let stream = await track.audioStream(session: session, audioQuality: nextAudioQuality, preferDolbyAtmos: preferDolbyAtmos) {
 				// DASH streams only play through the asset the library makes
 				asset = stream.makeAsset(options: assetOptions)
+				playedStream = stream
 				isDolbyAtmos = stream.isDolbyAtmos
 				streamQuality = stream.audioQuality
 				logger.debug("Play \(track.title) from online URL\(stream.isDolbyAtmos ? " (Dolby Atmos)" : ""): \(stream.url)")
@@ -372,6 +380,7 @@ class Player {
 		let item = AVPlayerItem(asset: asset)
 		NotificationCenter.default.addObserver(self, selector: #selector(self.playerDidFinishPlaying(sender:)), name: NSNotification.Name.AVPlayerItemDidPlayToEndTime, object: item)
 		avPlayer.replaceCurrentItem(with: item)
+		playReporter.start(track: track, stream: playedStream, source: queueInfo.sources[track.id])
 		isFetchingStream = false
 		updateLoading()
 		observeReadiness(of: item)
@@ -411,7 +420,12 @@ class Player {
 		}
 	}
 	
+	private func updatePlayReporter() {
+		playReporter.update(isPlaying: avPlayer.timeControlStatus == .playing)
+	}
+	
 	private func clearItem() {
+		playReporter.stop()
 		avPlayer.replaceCurrentItem(with: nil)
 		isFetchingStream = false
 		itemStatusObservation = nil
@@ -421,7 +435,10 @@ class Player {
 	
 	@objc private func playerDidFinishPlaying(sender: Notification) {
 //		print("Song finished playing")
+		playReporter.finish()
 		next()
+		// Repeating the track doesn't have to change the player's status
+		updatePlayReporter()
 	}
 	
 	private func add(playlists: [Playlist], _ when: When) {
@@ -436,7 +453,7 @@ class Player {
 			let apiTracks = await session.playlistItems(playlistId: playlist.uuid)?.compactMap(\.track)
 			let offlineTracks = await offline.getTracks(for: playlist)
 			if let tracks = apiTracks ?? offlineTracks {
-				add(tracks: tracks, when)
+				add(tracks: tracks, when, source: .playlist(playlist.uuid))
 			}
 		}
 	}
@@ -452,7 +469,7 @@ class Player {
 			let apiTracks = await session.albumTracks(albumId: album.id)
 			let offlineTracks = await offline.getTracks(for: album)
 			if let tracks = apiTracks ?? offlineTracks {
-				add(tracks: tracks, when)
+				add(tracks: tracks, when, source: .album(album.id))
 			} else if when == .now {
 				clearQueue()
 			}
@@ -462,7 +479,7 @@ class Player {
 	func add(artist: Artist, _ when: When) {
 		Task {
 			if let tracks = await session.artistTopTracks(artistId: artist.id) {
-				add(tracks: tracks, when)
+				add(tracks: tracks, when, source: .artist(artist.id))
 			}
 		}
 	}
@@ -477,7 +494,8 @@ class Player {
 		case last
 	}
 	
-	func add(tracks: [Track], _ when: When, playAt index: Int = 0) {
+	/// - Parameter source: What the tracks belong to, which Tidal lists in Recently played. Without one, it lists the tracks.
+	func add(tracks: [Track], _ when: When, playAt index: Int = 0, source: PlaySource? = nil) {
 		let unavailableCount = tracks[0..<index].filter { !$0.isPlayable }.count
 		let newIndex = index - unavailableCount
 		logger.debug("New Index: \(newIndex), index: \(index), \(unavailableCount)")
@@ -485,11 +503,14 @@ class Player {
 		let tracks = tracks.filter(\.isPlayable)
 		if when == .now {
 			addNow(tracks: tracks, playAt: newIndex)
+			queueInfo.setSource(source, for: tracks)
 			play(atIndex: newIndex)
 		} else if when == .next {
 			addNext(tracks: tracks)
+			queueInfo.setSource(source, for: tracks)
 		} else {
 			addLast(tracks: tracks)
+			queueInfo.setSource(source, for: tracks)
 		}
 	}
 	
@@ -608,6 +629,7 @@ class Player {
 			nowPlaying.clear()
 			queueInfo.queue.removeAll()
 			queueInfo.nonShuffledQueue.removeAll()
+			queueInfo.sources.removeAll()
 		}
 	}
 	

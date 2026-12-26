@@ -16,7 +16,7 @@ It supports all major features of the official Tidal app, including Hi-Res and D
   <img src="README.assets/LiquidGlass.png" alt="Albums in the collection with the queue open">
 </picture>
 
-The app is built on [TidalSwiftLib](https://github.com/melgu/TidalSwiftLib), Melvin's Swift library for the Tidal API. For now, it uses [a fork](https://github.com/craftycorvid/TidalSwiftLib) with a few additions for the home and artist pages.
+The app is built on [TidalSwiftLib](https://github.com/melgu/TidalSwiftLib), Melvin's Swift library for the Tidal API. For now, it uses [a fork](https://github.com/craftycorvid/TidalSwiftLib) with a few additions for the home and artist pages and for reporting plays.
 
 Melvin also makes [TidalSwiftCLI](https://github.com/melgu/TidalSwiftCLI), a `tidal` command line tool and MCP server for macOS and Linux.
 
@@ -60,6 +60,8 @@ The artists, albums and covers in these screenshots are made up.
 Tidal's own home page with your shortcuts, mixes and recommendations, as well as Staff Picks and Uploads.
 
 ![Home](README.assets/Home.png)
+
+What you play in Driftglass for at least 30 seconds is reported to Tidal, like in the official apps. It shows up in Recently played on all your devices and counts for your recommendations, also when you listened offline. If you don't want that, turn off Account › Report Plays to Tidal.
 
 ### New Releases
 

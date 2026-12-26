@@ -190,7 +190,7 @@ private struct ShortcutCard: View {
 		case let .mix(mix):
 			Task {
 				if let tracks = await session.mixPlaylistTracks(mixId: mix.id) {
-					player.add(tracks: tracks, .now)
+					player.add(tracks: tracks, .now, source: .mix(mix.id))
 				}
 			}
 		case let .playlist(playlist):

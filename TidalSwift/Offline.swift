@@ -232,6 +232,10 @@ public final class Offline {
 	private enum FileVariant: Equatable {
 		case dolbyAtmos
 		case stereo(AudioQuality?)
+		
+		var audioQuality: AudioQuality? {
+			if case .stereo(let audioQuality) = self { audioQuality } else { nil }
+		}
 	}
 	
 	@ObservationIgnored private let db = OfflineDB()
@@ -276,7 +280,8 @@ public final class Offline {
 		// An older variant can be left over, e.g. when removing it after a download failed
 		let wantedVariant = wantedVariant(of: track)
 		let url = files.first(where: { variant(of: $0, track: track) == wantedVariant }) ?? files[0]
-		return AudioStream(url: url, pathExtension: url.pathExtension, isDolbyAtmos: variant(of: url, track: track) == .dolbyAtmos)
+		let variant = variant(of: url, track: track)
+		return AudioStream(url: url, pathExtension: url.pathExtension, isDolbyAtmos: variant == .dolbyAtmos, audioQuality: variant.audioQuality)
 	}
 	
 	/// Changing it replaces offline files in other qualities on the next sync

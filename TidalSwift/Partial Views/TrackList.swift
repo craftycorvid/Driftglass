@@ -22,17 +22,19 @@ struct TrackList: View {
 	let showArtist: Bool
 	let showAlbum: Bool
 	let playlist: Playlist? // Has to be nil if not displaying User Playlist
+	/// What the tracks are played from, if they aren't just a list of tracks
+	let source: PlaySource?
 	let session: Session
 	let player: Player
 	
-	init(tracks: [Track], showCover: Bool, showAlbumTrackNumber: Bool, showArtist: Bool, showAlbum: Bool, playlist: Playlist?, session: Session, player: Player) {
+	init(tracks: [Track], showCover: Bool, showAlbumTrackNumber: Bool, showArtist: Bool, showAlbum: Bool, playlist: Playlist?, source: PlaySource? = nil, session: Session, player: Player) {
 		self.init(
 			items: tracks.map(PlaylistItem.track), showCover: showCover, showAlbumTrackNumber: showAlbumTrackNumber,
-			showArtist: showArtist, showAlbum: showAlbum, playlist: playlist, session: session, player: player
+			showArtist: showArtist, showAlbum: showAlbum, playlist: playlist, source: source, session: session, player: player
 		)
 	}
 	
-	init(items: [PlaylistItem], showCover: Bool, showAlbumTrackNumber: Bool, showArtist: Bool, showAlbum: Bool, playlist: Playlist?, session: Session, player: Player) {
+	init(items: [PlaylistItem], showCover: Bool, showAlbumTrackNumber: Bool, showArtist: Bool, showAlbum: Bool, playlist: Playlist?, source: PlaySource? = nil, session: Session, player: Player) {
 		self.items = items
 		self.tracks = items.compactMap(\.track)
 		self.showCover = showCover
@@ -40,6 +42,7 @@ struct TrackList: View {
 		self.showArtist = showArtist
 		self.showAlbum = showAlbum
 		self.playlist = playlist
+		self.source = source
 		self.session = session
 		self.player = player
 	}
@@ -76,7 +79,7 @@ struct TrackList: View {
 		guard track.isPlayable else { return }
 		logger.debug("\(track.id) \(track.title)")
 		let trackIndex = items[..<index].count { $0.track != nil }
-		player.add(tracks: tracks, .now, playAt: trackIndex)
+		player.add(tracks: tracks, .now, playAt: trackIndex, source: source)
 	}
 	
 	private func canPlay(_ video: Video) -> Bool {

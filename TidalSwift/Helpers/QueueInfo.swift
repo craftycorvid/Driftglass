@@ -23,6 +23,9 @@ final class QueueInfo {
 		}
 	}
 	
+	/// What the tracks in the queue were played from, by track ID. If a track is in there twice, the last source counts.
+	@ObservationIgnored var sources = [Int: PlaySource]()
+	
 	var history: [Track] = []
 	@ObservationIgnored var maxHistoryItems: Int = 100
 	
@@ -30,6 +33,12 @@ final class QueueInfo {
 	
 	var currentItem: Track? {
 		queue.element(at: currentIndex)
+	}
+	
+	func setSource(_ source: PlaySource?, for tracks: [Track]) {
+		for track in tracks {
+			sources[track.id] = source
+		}
 	}
 	
 	func addToHistory(track: Track) {

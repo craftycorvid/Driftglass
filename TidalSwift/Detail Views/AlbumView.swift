@@ -30,7 +30,7 @@ struct AlbumView: View {
 				VStack(alignment: .leading, spacing: 0) {
 					header(album)
 					TrackList(tracks: tracks, showCover: false, showAlbumTrackNumber: true,
-							  showArtist: true, showAlbum: false, playlist: nil, session: session, player: player)
+							  showArtist: true, showAlbum: false, playlist: nil, source: .album(album.id), session: session, player: player)
 				}
 				.padding(.bottom, PAGEPADDING)
 			}

@@ -220,6 +220,12 @@ final class TidalSwiftAppModel {
 		Task {
 			await viewState.refreshNewReleases()
 		}
+		
+		if loggedIn {
+			Task {
+				await player.playReporter.reportPlays()
+			}
+		}
 	}
 	
 	#if canImport(AppKit)
@@ -228,6 +234,8 @@ final class TidalSwiftAppModel {
 		isTerminating = true
 		saveTask?.cancel()
 		closeModals()
+		// Too late to report the current track, so that happens on the next launch
+		player.playReporter.stop()
 		saveState()
 	}
 	
@@ -337,6 +345,7 @@ final class TidalSwiftAppModel {
 				
 				player.queueInfo.nonShuffledQueue = codablePI.nonShuffledQueue
 				player.queueInfo.queue = codablePI.queue
+				player.queueInfo.sources = codablePI.sources ?? [:]
 				player.queueInfo.history = codablePI.history
 				player.queueInfo.maxHistoryItems = codablePI.maxHistoryItems
 				
@@ -409,6 +418,7 @@ final class TidalSwiftAppModel {
 			nonShuffledQueue: player.queueInfo.nonShuffledQueue,
 			queue: player.queueInfo.queue,
 			currentIndex: player.queueInfo.currentIndex,
+			sources: player.queueInfo.sources,
 			history: player.queueInfo.history,
 			maxHistoryItems: player.queueInfo.maxHistoryItems
 		)
@@ -699,6 +709,7 @@ final class TidalSwiftAppModel {
 		closeAllSecondaryWindows()
 		#endif
 		player.clearQueue()
+		player.playReporter.reset()
 		sidePanel = nil
 		session.logout()
 		// The library only removes its own data, so this clears the app's settings, caches and offline database
@@ -920,6 +931,10 @@ private struct TidalSwiftCommands: Commands {
 			Button("Refresh Access Token") {
 				appModel.refreshAccessToken()
 			}
+			Toggle("Report Plays to Tidal", isOn: Binding(
+				get: { appModel.player.playReporter.isEnabled },
+				set: { appModel.player.playReporter.isEnabled = $0 }
+			))
 			// Only one login exists, so the other one can be added
 			if appModel.loginInfo.loginKinds.count == 1, let kind = appModel.loginInfo.loginKinds.first {
 				Button("Add \(kind.other.name) Login…") {

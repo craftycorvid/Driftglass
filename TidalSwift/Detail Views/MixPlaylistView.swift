@@ -30,7 +30,7 @@ struct MixPlaylistView: View {
 						EmptyView()
 					}
 					TrackList(tracks: tracks, showCover: true, showAlbumTrackNumber: false,
-							  showArtist: true, showAlbum: true, playlist: nil,
+							  showArtist: true, showAlbum: true, playlist: nil, source: (viewState.stack.last?.mix?.id).map(PlaySource.mix),
 							  session: session, player: player)
 				}
 				.padding(.bottom, PAGEPADDING)

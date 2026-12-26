@@ -33,6 +33,8 @@ All state objects are `@Observable` classes, injected with `.environment(_:)` an
 
 **Offline (`TidalSwift/Offline.swift`):** Keeps favorite tracks, albums, playlists and videos in the Music folder for offline playback and syncs them. It's app-only, owned by `TidalSwiftAppModel` and read via `@Environment(Offline.self)`, so a library user can't start a sync that deletes the offline files.
 
+**Play Reporting (`TidalSwift/PlayReporter.swift`):** Tells Tidal what was played, unless it's turned off in the Account menu. `Player` tells it when a track starts, stops, seeks and ends, the library measures and sends the plays. Unreported plays are kept in UserDefaults until Tidal confirms them. `QueueInfo.sources` holds what the tracks were played from, so pass a `source` when adding the tracks of an album, playlist, mix or artist to the queue.
+
 **Downloads (TidalSwiftLib):** The library downloads and tags tracks, albums, artists, playlists and videos into the destination given by `DownloadOptions`, which also sets audio quality and Dolby Atmos. The app passes its offline settings and the Downloads folder.
 
 ### Swift Package Manager Dependencies

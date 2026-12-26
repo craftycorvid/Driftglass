@@ -67,6 +67,7 @@ struct CodablePlaybackInfo: Codable {
 	var nonShuffledQueue: [Track]
 	var queue: [Track]
 	var currentIndex: Int
+	var sources: [Int: PlaySource]? // Missing in data of older versions
 	
 	var history: [Track]
 	var maxHistoryItems: Int
