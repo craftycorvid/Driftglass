@@ -138,21 +138,21 @@ private struct TopSearchResults: View {
 			}
 			if response.artists.count > 1 {
 				section(.artists, isComplete: response.artists.count <= shelfCount) {
-					shelf(response.artists) { artist in
+					CardShelf(items: Array(response.artists.prefix(shelfCount))) { artist in
 						ArtistGridItem(artist: artist, session: session, player: player)
 					}
 				}
 			}
 			if !response.playlists.isEmpty {
 				section(.playlists, isComplete: response.playlists.count <= shelfCount) {
-					shelf(response.playlists) { playlist in
+					CardShelf(items: Array(response.playlists.prefix(shelfCount))) { playlist in
 						PlaylistGridItem(playlist: playlist, session: session, player: player)
 					}
 				}
 			}
 			if !response.videos.isEmpty {
 				section(.videos, isComplete: response.videos.count <= shelfCount) {
-					shelf(response.videos) { video in
+					CardShelf(items: Array(response.videos.prefix(shelfCount))) { video in
 						VideoGridItem(video: video, showArtist: true, session: session, player: player)
 					}
 				}
@@ -166,19 +166,6 @@ private struct TopSearchResults: View {
 				.padding(.horizontal, PAGEPADDING)
 			content()
 		}
-	}
-	
-	private func shelf<Item: Identifiable>(_ items: [Item], @ViewBuilder content: @escaping (Item) -> some View) -> some View {
-		ScrollView(.horizontal) {
-			LazyHStack(alignment: .top, spacing: 20) {
-				ForEach(items.prefix(shelfCount)) { item in
-					content(item)
-						.frame(width: 160)
-				}
-			}
-			.padding(.horizontal, PAGEPADDING)
-		}
-		.scrollIndicators(.never)
 	}
 }
 

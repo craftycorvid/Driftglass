@@ -21,19 +21,15 @@ struct ArtistView: View {
 	private var topTracks: [Track] = []
 	private var albums: [Album] = []
 	private var epsAndSingles: [Album] = []
+	private var liveAlbums: [Album] = []
+	private var compilations: [Album] = []
+	private var playlists: [Playlist] = []
 	private var appearances: [Album] = []
 	private var videos: [Video] = []
-	
-	private enum BottomSectionType {
-		case albums
-		case epsAndSingles
-		case appearances
-		case videos
-	}
+	private var fansAlsoLike: [Artist] = []
 	
 	private let shortTopTrackCount = 5
 	
-	@State private var bottomSectionType: BottomSectionType = .albums
 	@State private var showsAllTopTracks = false
 	@Environment(FavoritesState.self) private var favoritesState
 	@Environment(ArtistPhotos.self) private var artistPhotos
@@ -56,11 +52,23 @@ struct ArtistView: View {
 			if let epsAndSingles = view.albumsEpsAndSingles {
 				self.epsAndSingles = epsAndSingles
 			}
+			if let liveAlbums = view.albumsLive {
+				self.liveAlbums = liveAlbums
+			}
+			if let compilations = view.albumsCompilations {
+				self.compilations = compilations
+			}
+			if let playlists = view.playlists {
+				self.playlists = playlists
+			}
 			if let appearances = view.albumsAppearances {
 				self.appearances = appearances
 			}
 			if let videos = view.videos {
 				self.videos = videos
+			}
+			if let fansAlsoLike = view.artists {
+				self.fansAlsoLike = fansAlsoLike
 			}
 		}
 	}
@@ -70,11 +78,13 @@ struct ArtistView: View {
 			if let artist {
 				VStack(alignment: .leading, spacing: 0) {
 					header(artist)
-					if !topTracks.isEmpty {
-						topTrackSection
+					VStack(alignment: .leading, spacing: 28) {
+						if !topTracks.isEmpty {
+							topTrackSection
+						}
+						sections
 					}
-					bottomSection
-						.padding(PAGEPADDING)
+					.padding(.bottom, PAGEPADDING)
 				}
 			} else {
 				Text("Couldn't load Artist")
@@ -128,27 +138,27 @@ struct ArtistView: View {
 		}
 	}
 	
-	private var bottomSection: some View {
-		VStack(alignment: .leading, spacing: 20) {
-			Picker("Releases", selection: $bottomSectionType) {
-				Text("Albums (\(albums.count))").tag(BottomSectionType.albums)
-				Text("EPs & Singles (\(epsAndSingles.count))").tag(BottomSectionType.epsAndSingles)
-				Text("Appearances (\(appearances.count))").tag(BottomSectionType.appearances)
-				Text("Videos (\(videos.count))").tag(BottomSectionType.videos)
-			}
-			.pickerStyle(.segmented)
-			.labelsHidden()
-			
-			switch bottomSectionType {
-			case .albums:
-				AlbumGrid(albums: albums, showArtists: false, showReleaseDate: true, session: session, player: player)
-			case .epsAndSingles:
-				AlbumGrid(albums: epsAndSingles, showArtists: false, showReleaseDate: true, session: session, player: player)
-			case .appearances:
-				AlbumGrid(albums: appearances, showArtists: false, showReleaseDate: true, session: session, player: player)
-			case .videos:
-				VideoGrid(videos: videos, showArtists: false, session: session, player: player)
-			}
+	@ViewBuilder
+	private var sections: some View {
+		albumSection("Albums", albums)
+		albumSection("EPs & Singles", epsAndSingles)
+		albumSection("Live Albums", liveAlbums)
+		albumSection("Compilations", compilations)
+		CardShelfSection(title: "Playlists", items: playlists) { playlist in
+			PlaylistGridItem(playlist: playlist, session: session, player: player)
+		}
+		CardShelfSection(title: "Videos", items: videos) { video in
+			VideoGridItem(video: video, showArtist: false, session: session, player: player)
+		}
+		CardShelfSection(title: "Fans Also Like", items: fansAlsoLike) { artist in
+			ArtistGridItem(artist: artist, session: session, player: player)
+		}
+		albumSection("Appearances", appearances)
+	}
+	
+	private func albumSection(_ title: String, _ albums: [Album]) -> some View {
+		CardShelfSection(title: title, items: albums) { album in
+			AlbumGridItem(album: album, showArtists: false, showReleaseDate: true, session: session, player: player)
 		}
 	}
 }

@@ -87,6 +87,8 @@ struct TidalSwiftView: Codable, Equatable, Identifiable {
 	var artists: [Artist]?
 	var albums: [Album]?
 	var albumsEpsAndSingles: [Album]?	// Artist EPS & Singles
+	var albumsLive: [Album]?			// Artist Live Albums
+	var albumsCompilations: [Album]?	// Artist Compilations
 	var albumsAppearances: [Album]?		// Artist Appearances
 	var playlists: [Playlist]?
 	var tracks: [Track]?
@@ -103,6 +105,7 @@ struct TidalSwiftView: Codable, Equatable, Identifiable {
 			lhs.mix == rhs.mix && lhs.loadingState == rhs.loadingState &&
 			lhs.searchResponse == rhs.searchResponse && lhs.mixes == rhs.mixes &&
 			lhs.artists == rhs.artists && lhs.albums == rhs.albums &&
+			lhs.albumsLive == rhs.albumsLive && lhs.albumsCompilations == rhs.albumsCompilations &&
 			lhs.playlists == rhs.playlists && lhs.tracks == rhs.tracks &&
 			lhs.videos == rhs.videos && lhs.playlistItems == rhs.playlistItems
 	}
