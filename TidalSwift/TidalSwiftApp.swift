@@ -107,7 +107,8 @@ final class TidalSwiftAppModel {
 	/// UserDefaults key for whether the app checks for updates on launch, on unless turned off in the app menu
 	static let checksForUpdatesAutomaticallyKey = "checksForUpdatesAutomatically"
 	
-	@ObservationIgnored private let updateNotification = UpdateNotification(feedUrl: URL(string: "https://raw.githubusercontent.com/craftycorvid/Driftglass/main/update-feed.json")!)
+	static let updateFeedUrl = URL(string: "https://raw.githubusercontent.com/craftycorvid/Driftglass/main/update-feed.json")!
+	@ObservationIgnored private let updateNotification = UpdateNotification(feedUrl: updateFeedUrl)
 	
 	let session: Session
 	let offline: Offline
@@ -513,11 +514,7 @@ final class TidalSwiftAppModel {
 	#endif
 	
 	func showChangelog() {
-		#if canImport(AppKit)
-		updateNotification.showChangelogWindow()
-		#else
-		logger.debug("Not implemented")
-		#endif
+		viewState.show(.changelog)
 	}
 	
 	#if canImport(AppKit)

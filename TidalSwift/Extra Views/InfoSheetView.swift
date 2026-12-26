@@ -16,6 +16,7 @@ enum InfoSheet: Identifiable {
 	/// A cover or another picture in large
 	case image(URL, title: String)
 	case account
+	case changelog
 	
 	var id: String {
 		switch self {
@@ -29,6 +30,8 @@ enum InfoSheet: Identifiable {
 			"image-\(url.absoluteString)"
 		case .account:
 			"account"
+		case .changelog:
+			"changelog"
 		}
 	}
 }
@@ -103,6 +106,8 @@ struct InfoSheetView: View {
 			EmptyView()
 		case .account:
 			AccountInfoView(session: session)
+		case .changelog:
+			ChangelogView()
 		}
 	}
 	
@@ -116,7 +121,7 @@ struct InfoSheetView: View {
 			track.getCoverUrl(session: session, resolution: 320)
 		case .image(let url, _):
 			url
-		case .account:
+		case .account, .changelog:
 			nil
 		}
 	}
