@@ -421,10 +421,10 @@
 /* Begin XCRemoteSwiftPackageReference section */
 		B03D3DDF2F49FF200044CEA6 /* XCRemoteSwiftPackageReference "TidalSwiftLib" */ = {
 			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/melgu/TidalSwiftLib";
+			repositoryURL = "https://github.com/craftycorvid/TidalSwiftLib";
 			requirement = {
-				kind = upToNextMinorVersion;
-				minimumVersion = 0.5.4;
+				kind = revision;
+				revision = 2d5aca88cf5ace905b1270e5b5f34079235525f8;
 			};
 		};
 		B0E115172F4AA7C3007AF324 /* XCRemoteSwiftPackageReference "UpdateNotification" */ = {
