@@ -15,6 +15,7 @@ private let logger = Logger(category: "ViewState")
 enum ViewType: String, Codable {
 	case search = "Search"
 	
+	case home = "Home"
 	case newReleases = "New Releases"
 	case myMixes = "My Mixes"
 	
@@ -117,7 +118,7 @@ struct TidalSwiftView: Codable, Equatable, Identifiable {
 	}
 	
 	func isBase() -> Bool {
-		viewType == .newReleases || viewType == .myMixes ||
+		viewType == .home || viewType == .newReleases || viewType == .myMixes ||
 			viewType == .favoriteArtists || viewType == .favoriteAlbums ||
 			viewType == .favoritePlaylists || viewType == .favoriteTracks ||
 			viewType == .favoriteVideos || viewType == .offlineAlbums ||
@@ -138,6 +139,9 @@ final class ViewState {
 	/// Kept here, so going back to the results shows the same category
 	var searchCategory: SearchCategory = .topResults
 	var newReleasesIncludeEps: Bool = false
+	var homeFeed: HomeFeed = .forYou
+	/// Kept here instead of in the view, so it isn't saved with the history
+	var homeContents: [HomeFeed: HomeContent] = [:]
 	var stack: [TidalSwiftView] = [] { didSet { hasUnsavedChanges = true } }
 	var history: [TidalSwiftView] = []
 	/// The details shown in front of the page
@@ -248,6 +252,7 @@ final class ViewState {
 		logger.debug("Clear History")
 		history.removeAll()
 		cache = ViewCache()
+		homeContents = [:]
 	}
 	
 	func clearEverything() {

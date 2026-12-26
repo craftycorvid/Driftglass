@@ -21,6 +21,8 @@ extension ViewState {
 		case .search:
 			search()
 		
+		case .home:
+			home()
 		case .newReleases:
 			newReleases()
 		case .myMixes:

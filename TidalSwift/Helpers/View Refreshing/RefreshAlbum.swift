@@ -45,7 +45,8 @@ extension ViewState {
 			return
 		}
 		
-		if album.releaseDate == nil {
+		// The album of a track has only a few details, but on the home page also the release date
+		if album.releaseDate == nil || (album.artist == nil && album.artists == nil) {
 			logger.debug("Album incomplete. Loading complete album: \(album.title)")
 			if let tAlbum = await session.album(albumId: album.id) {
 				guard !Task.isCancelled else { return }

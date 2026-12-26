@@ -61,6 +61,9 @@ nonisolated private enum CardShelfLayout {
 struct CardShelfSection<Item: Identifiable, Card: View>: View {
 	let title: String
 	let items: [Item]
+	/// Whether there are more items, which can be added once all are shown
+	var hasMore = false
+	var onShowAll: (Bool) -> Void = { _ in }
 	@ViewBuilder let card: (Item) -> Card
 	
 	@State private var showsAll = false
@@ -76,6 +79,10 @@ struct CardShelfSection<Item: Identifiable, Card: View>: View {
 		return CardShelfLayout.width(count: items.count) + 2 * PAGEPADDING > width
 	}
 	
+	private var canShowAll: Bool {
+		hasMore || needsMoreSpace
+	}
+	
 	var body: some View {
 		if !items.isEmpty {
 			ScrollViewReader { scrollView in
@@ -83,7 +90,7 @@ struct CardShelfSection<Item: Identifiable, Card: View>: View {
 					SectionHeader(
 						title: title,
 						actionTitle: showsAll ? "Show Less" : "Show All",
-						action: needsMoreSpace ? { showsAll.toggle() } : nil,
+						action: canShowAll ? { showsAll.toggle() } : nil,
 						controls: {
 							if needsMoreSpace && !showsAll {
 								scrollButtons(scrollView)
@@ -92,7 +99,7 @@ struct CardShelfSection<Item: Identifiable, Card: View>: View {
 					)
 					.frame(minHeight: 26)
 					.padding(.horizontal, PAGEPADDING)
-					if showsAll && needsMoreSpace {
+					if showsAll && canShowAll {
 						LazyVGrid(columns: columns, alignment: .leading, spacing: 24) {
 							ForEach(items) { item in
 								card(item)
@@ -107,6 +114,9 @@ struct CardShelfSection<Item: Identifiable, Card: View>: View {
 					proxy.size.width
 				} action: { width in
 					self.width = width
+				}
+				.onChange(of: showsAll) {
+					onShowAll(showsAll)
 				}
 			}
 		}
