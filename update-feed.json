@@ -2,6 +2,20 @@
 	"url": "https://github.com/craftycorvid/Driftglass/releases",
 	"items": [
 		{
+			"title": "Driftglass 1.2.0",
+			"text": "New\n- Home, at the top of the sidebar: Tidal's own home page with your shortcuts, mixes and recommendations, as well as Staff Picks and Uploads. Recently played lists only what you played in Tidal's own apps.\n- Artist pages have sections for live albums, compilations, playlists and Fans Also Like.\n\nImprovements\n- Artist pages list everything below each other instead of in tabs. Scroll a section with its arrows, or open all of it with Show All.\n- Artist bios, credits, account info, large covers and the changelog open in a glass panel instead of separate windows.\n- New Releases and My Mixes are right below Home in the sidebar, without a header.\n- Track lists have no credits button any more. Credits are still in the menu of each track.",
+			"minOSVersion": {
+				"majorVersion": 14,
+				"minorVersion": 0,
+				"patchVersion": 0
+			},
+			"build": "4",
+			"infoUrl": "https://github.com/craftycorvid/Driftglass/releases/tag/1.2.0-4",
+			"date": 819942206.452472,
+			"version": "1.2.0",
+			"downloadUrl": "https://github.com/craftycorvid/Driftglass/releases/download/1.2.0-4/Driftglass.zip"
+		},
+		{
 			"title": "Driftglass 1.1.0",
 			"text": "New\n- Artist names are links to the artist's page: on album pages, in track lists and in the player bar. Track lists and the player bar link to the album as well.\n- Point at a track to get a play button that plays it with a single click. Double-clicking the row still works.\n- Album pages show the audio quality, just like the player bar.\n\nImprovements\n- Your favorites are now called your collection, as in Tidal's official app. Its pages are simply called Playlists, Albums, Tracks, Videos and Artists.\n- The Offline section stays out of the sidebar until you save something for offline playback.\n- Buttons in track lists react right away instead of after a short delay.\n\nFixes\n- Some artists had no photo, although Tidal has one.\n- With VoiceOver, pressing the heart of a track played the track instead.",
 			"minOSVersion": {
