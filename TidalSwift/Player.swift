@@ -232,6 +232,12 @@ class Player {
 	func next() {
 		if playbackInfo.repeatState == .single {
 			seek(to: 0)
+			if playbackInfo.pauseAfter {
+				pause()
+			} else if playbackInfo.playing {
+				// The player stops at the end of a track
+				avPlayer.play()
+			}
 			return
 		}
 		
