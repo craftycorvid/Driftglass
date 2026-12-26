@@ -42,19 +42,18 @@ struct MixPlaylistView: View {
 	@ViewBuilder
 	private func cover(of mix: MixesItem) -> some View {
 		let image = MixImage(mix: mix, highResolutionImages: true)
-		#if canImport(AppKit)
-		Button {
-			let controller = ResizableWindowControllerFactory.create(rootView: MixImage(mix: mix, highResolutionImages: true), width: 640, height: 640)
-			controller.window?.title = mix.title
-			controller.showWindow(nil)
-		} label: {
+		if let largeUrl = mix.imageUrl(resolution: 1280) {
+			Button {
+				viewState.show(.image(largeUrl, title: mix.title))
+			} label: {
+				image
+					.accessibilityLabel("Show large image")
+					.help("Show large image")
+			}
+			.buttonStyle(.plain)
+		} else {
 			image
-				.accessibilityLabel("Show image in new window")
-				.help("Show image in new window")
+				.accessibilityHidden(true)
 		}
-		.buttonStyle(.plain)
-		#else
-		image
-		#endif
 	}
 }

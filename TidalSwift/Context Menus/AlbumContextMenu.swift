@@ -131,21 +131,14 @@ struct AlbumContextMenu: View {
 						}
 					}
 					Divider()
-					#if canImport(AppKit)
 					if let coverUrl = album.getCoverUrl(session: session, resolution: 1280) {
 						Button {
 							logger.debug("Cover")
-							let controller = ImageWindowController(
-								imageUrl: coverUrl,
-								title: album.title
-							)
-							controller.window?.title = album.title
-							controller.showWindow(nil)
+							viewState.show(.image(coverUrl, title: album.title))
 						} label: {
 							Text("Cover")
 						}
 					}
-					#endif
 					Button {
 						logger.debug("Credits")
 						viewState.show(.albumCredits(album))

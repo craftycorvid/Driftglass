@@ -132,21 +132,14 @@ struct PlaylistContextMenu: View {
 			}
 			Divider()
 			Group {
-				#if canImport(AppKit)
 				if let imageUrl = playlist.imageUrl(session: session, resolution: 750) {
 					Button {
 						logger.debug("Image")
-						let controller = ImageWindowController(
-							imageUrl: imageUrl,
-							title: playlist.title
-						)
-						controller.window?.title = playlist.title
-						controller.showWindow(nil)
+						viewState.show(.image(imageUrl, title: playlist.title))
 					} label: {
 						Text("Image")
 					}
 				}
-				#endif
 				Button {
 					logger.debug("Share Playlist")
 					Pasteboard.copy(string: playlist.url.tidalShareUrl.absoluteString)

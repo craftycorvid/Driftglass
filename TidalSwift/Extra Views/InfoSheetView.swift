@@ -13,6 +13,8 @@ enum InfoSheet: Identifiable {
 	case artistBio(Artist)
 	case albumCredits(Album)
 	case trackCredits(Track)
+	/// A cover or another picture in large
+	case image(URL, title: String)
 	case account
 	
 	var id: String {
@@ -23,13 +25,15 @@ enum InfoSheet: Identifiable {
 			"albumCredits-\(album.id)"
 		case .trackCredits(let track):
 			"trackCredits-\(track.id)"
+		case .image(let url, _):
+			"image-\(url.absoluteString)"
 		case .account:
 			"account"
 		}
 	}
 }
 
-/// A glass panel in the colors of the artwork, with the content scrolling below its close button
+/// A glass panel in the colors of the artwork, with the content scrolling below its close button. A picture fills all of it.
 struct InfoSheetView: View {
 	let sheet: InfoSheet
 	let session: Session
@@ -40,10 +44,19 @@ struct InfoSheetView: View {
 	@Environment(\.dismiss) private var dismiss
 	
 	var body: some View {
-		ScrollView {
-			content
-				.frame(maxWidth: .infinity, alignment: .leading)
-				.padding(EdgeInsets(top: 60, leading: 24, bottom: 24, trailing: 24))
+		Group {
+			if case .image(let url, let title) = sheet {
+				image(url, title: title)
+			} else {
+				ScrollView {
+					content
+						.frame(maxWidth: .infinity, alignment: .leading)
+						.padding(EdgeInsets(top: 60, leading: 24, bottom: 24, trailing: 24))
+				}
+				#if os(macOS)
+				.frame(width: min(620, windowSize.width - 80), height: min(580, windowSize.height - 80))
+				#endif
+			}
 		}
 		.overlay(alignment: .topLeading) {
 			Button("Close", systemImage: "xmark") {
@@ -55,13 +68,26 @@ struct InfoSheetView: View {
 			.help("Close")
 			.padding(16)
 		}
-		#if os(macOS)
-		.frame(width: min(620, windowSize.width - 80), height: min(580, windowSize.height - 80))
-		#endif
 		#if !os(visionOS)
 		.presentationBackground {
 			InfoSheetBackground(artworkUrl: artworkUrl)
 		}
+		#endif
+	}
+	
+	@ViewBuilder
+	private func image(_ url: URL, title: String) -> some View {
+		let image = AsyncImage(url: url)
+			.accessibilityElement(children: .ignore)
+			.accessibilityLabel(title)
+			.accessibilityAddTraits(.isImage)
+		#if os(macOS)
+		FittingLayout(maxSize: CGSize(width: min(800, windowSize.width - 80), height: min(800, windowSize.height - 80))) {
+			image
+		}
+		#else
+		image
+			.frame(maxWidth: .infinity, maxHeight: .infinity)
 		#endif
 	}
 	
@@ -73,6 +99,8 @@ struct InfoSheetView: View {
 			CreditsView(session: session, album: album)
 		case .trackCredits(let track):
 			CreditsView(session: session, track: track)
+		case .image:
+			EmptyView()
 		case .account:
 			AccountInfoView(session: session)
 		}
@@ -86,11 +114,31 @@ struct InfoSheetView: View {
 			album.getCoverUrl(session: session, resolution: 320)
 		case .trackCredits(let track):
 			track.getCoverUrl(session: session, resolution: 320)
+		case .image(let url, _):
+			url
 		case .account:
 			nil
 		}
 	}
 }
+
+#if os(macOS)
+/// Makes a picture as large as possible, so the panel gets its aspect ratio
+private struct FittingLayout: Layout {
+	let maxSize: CGSize
+	
+	func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+		// A picture only takes the part of a square that has its aspect ratio. While it's loading, the placeholder takes the whole square.
+		guard let size = subviews.first?.sizeThatFits(ProposedViewSize(width: 100, height: 100)), size.width > 0, size.height > 0 else { return .zero }
+		let scale = min(maxSize.width / size.width, maxSize.height / size.height)
+		return CGSize(width: size.width * scale, height: size.height * scale)
+	}
+	
+	func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+		subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
+	}
+}
+#endif
 
 #if !os(visionOS)
 private struct InfoSheetBackground: View {

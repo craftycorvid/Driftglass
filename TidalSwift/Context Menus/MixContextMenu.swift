@@ -17,6 +17,7 @@ struct MixContextMenu: View {
 	let session: Session
 	let player: Player
 	
+	@Environment(ViewState.self) private var viewState
 	@Environment(PlaylistEditingValues.self) private var playlistEditingValues
 	@Environment(Offline.self) private var offline
 	
@@ -72,17 +73,15 @@ struct MixContextMenu: View {
 			} label: {
 				Text("Download")
 			}
-			#if canImport(AppKit)
-			Divider()
-			Button {
-				logger.debug("Image")
-				let controller = ResizableWindowControllerFactory.create(rootView: MixImage(mix: mix, highResolutionImages: true), width: 640, height: 640)
-				controller.window?.title = mix.title
-				controller.showWindow(nil)
-			} label: {
-				Text("Image")
+			if let imageUrl = mix.imageUrl(resolution: 1280) {
+				Divider()
+				Button {
+					logger.debug("Image")
+					viewState.show(.image(imageUrl, title: mix.title))
+				} label: {
+					Text("Image")
+				}
 			}
-			#endif
 		}
 	}
 }

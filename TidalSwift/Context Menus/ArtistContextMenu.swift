@@ -89,21 +89,14 @@ struct ArtistContextMenu: View {
 				} label: {
 					Text("Radio")
 				}
-				#if canImport(AppKit)
 				if let pictureUrl = artistPhotos.url(for: artist, resolution: 750) {
 					Button {
 						logger.debug("Picture")
-						let controller = ImageWindowController(
-							imageUrl: pictureUrl,
-							title: artist.name
-						)
-						controller.window?.title = artist.name
-						controller.showWindow(nil)
+						viewState.show(.image(pictureUrl, title: artist.name))
 					} label: {
 						Text("Picture")
 					}
 				}
-				#endif
 				Button {
 					logger.debug("Bio")
 					viewState.show(.artistBio(artist))

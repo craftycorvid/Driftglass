@@ -7,11 +7,13 @@
 
 import SwiftUI
 
-/// A cover that opens a larger version in a window of its own, where the platform has windows for that
+/// A cover that opens a larger version in front of the page
 struct CoverButton: View {
 	let url: URL?
 	let largeUrl: URL?
 	let title: String
+	
+	@Environment(ViewState.self) private var viewState
 	
 	var body: some View {
 		if let url {
@@ -22,26 +24,19 @@ struct CoverButton: View {
 				}
 				.clipped()
 				.contentShape(.rect)
-			#if canImport(AppKit)
 			if let largeUrl {
 				Button {
-					let controller = ImageWindowController(imageUrl: largeUrl, title: title)
-					controller.window?.title = title
-					controller.showWindow(nil)
+					viewState.show(.image(largeUrl, title: title))
 				} label: {
 					cover
-						.accessibilityLabel("Show cover in new window")
-						.help("Show cover in new window")
+						.accessibilityLabel("Show large cover")
+						.help("Show large cover")
 				}
 				.buttonStyle(.plain)
 			} else {
 				cover
 					.accessibilityHidden(true)
 			}
-			#else
-			cover
-				.accessibilityHidden(true)
-			#endif
 		} else {
 			CoverPlaceholder(title: title)
 				.accessibilityHidden(true)

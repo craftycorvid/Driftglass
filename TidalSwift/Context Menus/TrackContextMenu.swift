@@ -142,22 +142,15 @@ struct TrackContextMenu: View {
 					} label: {
 						Text("Radio")
 					}
-					#if canImport(AppKit)
 					if let coverUrl = track.album.getCoverUrl(session: session, resolution: 1280) {
 						Button {
 							logger.debug("Cover")
 							let title = "\(track.title) – \(track.album.title)"
-							let controller = ImageWindowController(
-								imageUrl: coverUrl,
-								title: title
-							)
-							controller.window?.title = title
-							controller.showWindow(nil)
+							viewState.show(.image(coverUrl, title: title))
 						} label: {
 							Text("Cover")
 						}
 					}
-					#endif
 					Button {
 						logger.debug("Credits")
 						viewState.show(.trackCredits(track))
