@@ -16,7 +16,7 @@ It supports all major features of the official Tidal app, including Hi-Res and D
   <img src="README.assets/LiquidGlass.png" alt="Albums in the collection with the queue open">
 </picture>
 
-The app is built on [TidalSwiftLib](https://github.com/melgu/TidalSwiftLib), Melvin's Swift library for the Tidal API.
+The app is built on [TidalSwiftLib](https://github.com/melgu/TidalSwiftLib), Melvin's Swift library for the Tidal API. For now, it uses [a fork](https://github.com/craftycorvid/TidalSwiftLib) with a few additions for the home and artist pages.
 
 Melvin also makes [TidalSwiftCLI](https://github.com/melgu/TidalSwiftCLI), a `tidal` command line tool and MCP server for macOS and Linux.
 
@@ -54,6 +54,12 @@ In Xcode, choose your own team under Signing & Capabilities, then run the `Drift
 ## Impressions
 
 The artists, albums and covers in these screenshots are made up.
+
+### Home
+
+Tidal's own home page with your shortcuts, mixes and recommendations, as well as Staff Picks and Uploads.
+
+![Home](README.assets/Home.png)
 
 ### New Releases
 
@@ -101,7 +107,7 @@ The names of artists and albums are links, and album pages show the audio qualit
 
 ![Album View](README.assets/AlbumView.png)
 
-Point at a track and click the play button, or double-click the row.
+Point at a track and click the play button, or double-click the row. Below the top tracks, an artist's albums, EPs and singles, live albums, compilations, playlists, videos and similar artists each have their own section.
 
 ![Artist View](README.assets/ArtistView.png)
 
@@ -115,7 +121,9 @@ Point at a track and click the play button, or double-click the row.
 
 ### Credits
 
-<img src="README.assets/Credits.png" alt="Credits" width="400">
+Credits, artist bios and large covers open in a glass panel.
+
+![Credits](README.assets/Credits.png)
 
 ### Dark Mode
 
