@@ -99,12 +99,6 @@ struct TrackList: View {
 }
 
 private let TRACKROWPADDING: CGFloat = 8
-/// Enough for all buttons of a track, so videos with fewer of them line up
-#if canImport(AppKit)
-private let ACCESSORIESWIDTH: CGFloat = 62
-#else
-private let ACCESSORIESWIDTH: CGFloat = 30
-#endif
 
 /// What a row starts with. On hover, it turns into a play button.
 private struct TrackRowMarker: View {
@@ -165,7 +159,7 @@ private struct TrackRowMarker: View {
 
 /// The columns share the width equally, next to buttons with a fixed one, so they line up across rows.
 /// A double click plays the item. That's up to each text and an area behind them, as a gesture on the whole row would delay its buttons, which had to wait for a second click.
-private struct TrackRowLayout<Title: View, Accessories: View, Menu: View>: View {
+private struct TrackRowLayout<Title: View, Favorite: View, Menu: View>: View {
 	let marker: TrackRowMarker.Kind
 	/// Without them, there's no column for artists
 	let artists: [Artist]?
@@ -176,7 +170,7 @@ private struct TrackRowLayout<Title: View, Accessories: View, Menu: View>: View 
 	let isOffline: Bool
 	let play: (() -> Void)?
 	@ViewBuilder let title: Title
-	@ViewBuilder let accessories: Accessories
+	@ViewBuilder let favoriteButton: Favorite
 	@ViewBuilder let menu: Menu
 	
 	@Environment(ViewState.self) private var viewState
@@ -238,10 +232,7 @@ private struct TrackRowLayout<Title: View, Accessories: View, Menu: View>: View 
 					.onTapGesture(count: 2) {
 						play?()
 					}
-				HStack(spacing: 2) {
-					accessories
-				}
-				.frame(width: ACCESSORIESWIDTH, alignment: .trailing)
+				favoriteButton
 				MoreMenu {
 					menu
 				}
@@ -302,7 +293,7 @@ private struct VideoRow<Menu: View>: View {
 				}
 			}
 			.help("\(video.title) – \(video.artists.formArtistString())")
-		} accessories: {
+		} favoriteButton: {
 			FavoriteButton(isFavorite: favoritesState.contains(video: video)) {
 				await favoritesState.addVideo(videoId: video.id)
 			} remove: {
@@ -326,7 +317,6 @@ private struct TrackRow<Menu: View>: View {
 	let play: (() -> Void)?
 	let menu: Menu
 	
-	@Environment(ViewState.self) private var viewState
 	@Environment(QueueInfo.self) private var queueInfo
 	@Environment(Offline.self) private var offline
 	@State private var isOffline: Bool = false
@@ -382,12 +372,7 @@ private struct TrackRow<Menu: View>: View {
 				}
 			}
 			.help(trackToolTipString)
-		} accessories: {
-			Button("Credits", systemImage: "c.circle") {
-				viewState.show(.trackCredits(track))
-			}
-			.buttonStyle(.icon())
-			.help("Credits")
+		} favoriteButton: {
 			TrackFavoriteButton(track: track)
 		} menu: {
 			menu

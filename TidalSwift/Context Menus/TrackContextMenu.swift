@@ -151,12 +151,14 @@ struct TrackContextMenu: View {
 							Text("Cover")
 						}
 					}
-					Button {
-						logger.debug("Credits")
-						viewState.show(.trackCredits(track))
-					} label: {
-						Text("Credits")
-					}
+				}
+				Button {
+					logger.debug("Credits")
+					viewState.show(.trackCredits(track))
+				} label: {
+					Text("Credits")
+				}
+				if track.isPlayable {
 					Button {
 						logger.debug("Share Track")
 						Pasteboard.copy(string: track.url.tidalShareUrl.absoluteString)
