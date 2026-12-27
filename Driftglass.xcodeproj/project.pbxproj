@@ -424,7 +424,7 @@
 			repositoryURL = "https://github.com/craftycorvid/TidalSwiftLib";
 			requirement = {
 				kind = revision;
-				revision = 1fe495be482719e9d1397cd6a9e87fc6b2187ccf;
+				revision = 82638e2c4117f27c42caff0bd124349515b08801;
 			};
 		};
 		B0E115172F4AA7C3007AF324 /* XCRemoteSwiftPackageReference "UpdateNotification" */ = {

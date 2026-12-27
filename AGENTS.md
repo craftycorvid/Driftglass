@@ -73,6 +73,8 @@ PRs should include:
 - manual test notes
 - screenshots or recordings for UI changes
 
+Issues and pull requests for the original projects have to follow their own contributing guidelines, including an AI policy: [TidalSwift](https://github.com/melgu/TidalSwift/blob/main/CONTRIBUTING.md), [TidalSwiftLib](https://github.com/melgu/TidalSwiftLib/blob/main/CONTRIBUTING.md). If you're an agent, tell the user about them before preparing one: they have to disclose the use of AI, understand the change, review everything before it's posted, and test it themselves with a real Tidal account. Anything beyond a small fix needs an issue first.
+
 ## Security & Configuration Tips
 
 Do not add personal tokens, account data, or local secrets to commits.
