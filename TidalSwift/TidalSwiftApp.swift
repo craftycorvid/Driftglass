@@ -166,8 +166,9 @@ final class TidalSwiftAppModel {
 		favoritesState = FavoritesState(session: session)
 		
 		let preferDolbyAtmos = UserDefaults.standard.bool(forKey: "preferDolbyAtmos")
-		// Only High is offered, so a stored Low or Low 320 falls back to it as well
-		player = Player(session: session, offline: offline, audioQuality: .high, preferDolbyAtmos: preferDolbyAtmos)
+		// Older versions stored qualities that don't exist anymore
+		let audioQuality = UserDefaults.standard.string(forKey: "audioQuality").flatMap(AudioQuality.init) ?? .high
+		player = Player(session: session, offline: offline, audioQuality: audioQuality, preferDolbyAtmos: preferDolbyAtmos)
 		
 		// Older versions stored the cache there
 		UserDefaults.standard.removeObject(forKey: "ViewCache")
