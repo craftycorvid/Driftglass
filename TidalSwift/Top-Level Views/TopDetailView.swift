@@ -61,7 +61,7 @@ private struct SidebarView: View {
 		List(selection: $selection) {
 			Section {
 				Label("Home", systemImage: "house").tag(ViewType.home)
-				Label("New Releases", systemImage: "sparkles").tag(ViewType.newReleases)
+				Label("Feed", systemImage: "bell").tag(ViewType.feed)
 			}
 			Section {
 				Label("Playlists", systemImage: "music.note.list").tag(ViewType.favoritePlaylists)
@@ -397,8 +397,8 @@ private struct PageView: View {
 					// Discover
 					else if viewType == .home {
 						HomeView(session: session, player: player)
-					} else if viewType == .newReleases {
-						NewReleases(session: session, player: player)
+					} else if viewType == .feed {
+						FeedView(session: session, player: player)
 					}
 					
 					// Favorites

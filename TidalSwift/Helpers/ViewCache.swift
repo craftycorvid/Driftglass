@@ -24,7 +24,7 @@ nonisolated struct ViewCache: Codable {
 	/// The latest is the last
 	private(set) var pages: [Page] = []
 	
-	var newReleases: [Album]?
+	var feed: [Album]?
 	
 	var favoriteArtists: [Artist]?
 	var favoriteAlbums: [Album]?

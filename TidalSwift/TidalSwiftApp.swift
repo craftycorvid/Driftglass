@@ -220,7 +220,7 @@ final class TidalSwiftAppModel {
 		}
 		
 		Task {
-			await viewState.refreshNewReleases()
+			await viewState.refreshFeed()
 		}
 		
 		if loggedIn {
@@ -395,7 +395,7 @@ final class TidalSwiftAppModel {
 			viewState.lastSearchTerm = searchTerm
 		}
 		
-		viewState.newReleasesIncludeEps = UserDefaults.standard.bool(forKey: "NewReleasesIncludeEps")
+		viewState.feedIncludesEps = UserDefaults.standard.object(forKey: "FeedIncludesEps") as? Bool ?? true
 		
 		let tempMaxHistoryItems = UserDefaults.standard.integer(forKey: "ViewStateHistoryMaxItems")
 		if tempMaxHistoryItems != 0 {
@@ -434,7 +434,7 @@ final class TidalSwiftAppModel {
 	
 	private func saveViewSettings() {
 		UserDefaults.standard.set(viewState.searchTerm, forKey: "SearchTerm")
-		UserDefaults.standard.set(viewState.newReleasesIncludeEps, forKey: "NewReleasesIncludeEps")
+		UserDefaults.standard.set(viewState.feedIncludesEps, forKey: "FeedIncludesEps")
 		UserDefaults.standard.set(viewState.maxHistoryItems, forKey: "ViewStateHistoryMaxItems")
 	}
 	

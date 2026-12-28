@@ -23,8 +23,8 @@ extension ViewState {
 		
 		case .home:
 			home()
-		case .newReleases:
-			newReleases()
+		case .feed:
+			feed()
 		
 		case .favoriteArtists:
 			favoriteArtists()

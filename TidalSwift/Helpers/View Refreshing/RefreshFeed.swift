@@ -1,5 +1,5 @@
 //
-//  RefreshNewReleases.swift
+//  RefreshFeed.swift
 //  TidalSwift
 //
 //  Created by Melvin Gundlach on 01.08.20.
@@ -10,29 +10,29 @@ import Foundation
 import TidalSwiftLib
 
 extension ViewState {
-	func newReleases() {
-		var view = TidalSwiftView(viewType: .newReleases)
-		view.albums = cache.newReleases
+	func feed() {
+		var view = TidalSwiftView(viewType: .feed)
+		view.albums = cache.feed
 		view.loadingState = .loading
 		replaceCurrentView(with: view)
 		
 		refreshTask?.cancel()
 		refreshTask = Task { [self] in
-			await refreshNewReleases()
+			await refreshFeed()
 		}
 	}
 	
-	func refreshNewReleases() async {
-		let albums = await session.helpers.newReleasesFromFavoriteArtists(number: 40, includeEps: newReleasesIncludeEps)
+	func refreshFeed() async {
+		let albums = await session.feed()?.map(\.album)
 		
 		guard !Task.isCancelled else { return }
-		var view = TidalSwiftView(viewType: .newReleases)
+		var view = TidalSwiftView(viewType: .feed)
 		if albums != nil {
 			view.albums = albums
 			view.loadingState = .successful
-			cache.newReleases = albums
+			cache.feed = albums
 		} else {
-			view.albums = cache.newReleases
+			view.albums = cache.feed
 			view.loadingState = .error
 		}
 		

@@ -1,5 +1,5 @@
 //
-//  NewReleases.swift
+//  FeedView.swift
 //  TidalSwift
 //
 //  Created by Melvin Gundlach on 05.10.19.
@@ -9,33 +9,36 @@
 import SwiftUI
 import TidalSwiftLib
 
-struct NewReleases: View {
+/// The new releases of the favorite artists
+struct FeedView: View {
 	let session: Session
 	let player: Player
 	
 	@Environment(ViewState.self) private var viewState
 	
+	private var albums: [Album]? {
+		let albums = viewState.stack.last?.albums
+		return viewState.feedIncludesEps ? albums : albums?.filter { $0.type == "ALBUM" }
+	}
+	
 	var body: some View {
 		@Bindable var viewState = viewState
 		
 		ScrollView {
-			if let albums = viewState.stack.last?.albums {
+			if let albums {
 				AlbumGrid(albums: albums, showArtists: true, showReleaseDate: true, session: session, player: player)
 					.padding(PAGEPADDING)
 			}
 		}
-		.pageTitle("New Releases", subtitle: viewState.stack.last?.albums.map { countText($0.count, "Album") } ?? "")
+		.pageTitle("Feed", subtitle: albums.map { countText($0.count, viewState.feedIncludesEps ? "Release" : "Album") } ?? "")
 		.toolbar {
 			ToolbarItem {
-				Toggle("Include EPs and Singles", isOn: $viewState.newReleasesIncludeEps)
+				Toggle("Include EPs and Singles", isOn: $viewState.feedIncludesEps)
 					#if os(macOS)
 					.toggleStyle(.checkbox)
 					#endif
 					.padding(.horizontal, 8)
 			}
-		}
-		.onChange(of: viewState.newReleasesIncludeEps, initial: true) {
-			viewState.refreshCurrentView()
 		}
 	}
 }

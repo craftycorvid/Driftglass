@@ -16,7 +16,7 @@ nonisolated enum ViewType: String, Codable {
 	case search = "Search"
 	
 	case home = "Home"
-	case newReleases = "New Releases"
+	case feed = "Feed"
 	
 	case favoriteArtists = "Favorite Artists"
 	case favoriteAlbums = "Favorite Albums"
@@ -38,13 +38,17 @@ nonisolated enum ViewType: String, Codable {
 	init(from decoder: Decoder) throws {
 		let container = try decoder.singleValueContainer()
 		let name = try container.decode(String.self)
-		if let viewType = ViewType(rawValue: name) {
-			self = viewType
-		} else if name == "My Mixes" {
-			// Older versions had a page for them, now they're only on the home page
+		switch name {
+		// Older versions had pages that others have replaced since
+		case "My Mixes":
 			self = .home
-		} else {
-			throw DecodingError.dataCorruptedError(in: container, debugDescription: "Unknown view type \(name)")
+		case "New Releases":
+			self = .feed
+		default:
+			guard let viewType = ViewType(rawValue: name) else {
+				throw DecodingError.dataCorruptedError(in: container, debugDescription: "Unknown view type \(name)")
+			}
+			self = viewType
 		}
 	}
 	
@@ -139,7 +143,7 @@ nonisolated struct TidalSwiftView: Codable, Equatable, Identifiable {
 	}
 	
 	func isBase() -> Bool {
-		viewType == .home || viewType == .newReleases ||
+		viewType == .home || viewType == .feed ||
 			viewType == .favoriteArtists || viewType == .favoriteAlbums ||
 			viewType == .favoritePlaylists || viewType == .favoriteTracks ||
 			viewType == .favoriteVideos || viewType == .offlineAlbums ||
@@ -159,7 +163,8 @@ final class ViewState {
 	@ObservationIgnored var searchTerm: String = ""
 	/// Kept here, so going back to the results shows the same category
 	var searchCategory: SearchCategory = .topResults
-	var newReleasesIncludeEps: Bool = false
+	/// EPs and singles
+	var feedIncludesEps = true { didSet { hasUnsavedChanges = true } }
 	var homeFeed: HomeFeed = .forYou
 	/// Kept here instead of in the view, so it isn't saved with the history
 	var homeContents: [HomeFeed: HomeContent] = [:]
