@@ -18,7 +18,7 @@ struct HomeView: View {
 	var body: some View {
 		@Bindable var viewState = viewState
 		
-		ScrollView {
+		PageScrollView {
 			VStack(alignment: .leading, spacing: 0) {
 				Picker("Category", selection: $viewState.homeFeed) {
 					ForEach(HomeFeed.allCases, id: \.self) { feed in
@@ -36,7 +36,7 @@ struct HomeView: View {
 							if module.id == "SHORTCUT_LIST" {
 								ShortcutGrid(items: Array(module.items.prefix(6)), session: session, player: player)
 							} else {
-								HomeSection(module: module, session: session, player: player)
+								HomeSection(id: "\(content.loadDate.timeIntervalSinceReferenceDate) \(module.id)", module: module, session: session, player: player)
 							}
 						}
 					}
@@ -85,16 +85,25 @@ private extension HomeFeed {
 
 /// A list of the home page, which loads the rest of its items once all are shown
 private struct HomeSection: View {
+	/// Different after the page has loaded new lists
+	let id: String
 	let module: HomeFeedModule
 	let session: Session
 	let player: Player
 	
-	@State private var showsAll = false
-	/// Nil until they're loaded
-	@State private var allItems: [PageItem]?
+	@Environment(PageState.self) private var page
 	@State private var loadingFailed = false
 	
 	private let shortTrackCount = 5
+	
+	private var showsAll: Bool {
+		page.isExpanded(id)
+	}
+	
+	/// Nil until they're loaded
+	private var allItems: [PageItem]? {
+		page.loadedItems[id]
+	}
 	
 	/// Tidal shows what "Because you listened to" refers to next to it
 	private var title: String {
@@ -123,7 +132,7 @@ private struct HomeSection: View {
 			if isTrackList {
 				trackSection
 			} else {
-				CardShelfSection(title: title, items: items, hasMore: !module.isComplete, onShowAll: { showsAll = $0 }) { item in
+				CardShelfSection(title: title, id: id, items: items, hasMore: !module.isComplete) { item in
 					ZStack(alignment: .top) {
 						cardSpace
 						card(item)
@@ -163,7 +172,7 @@ private struct HomeSection: View {
 			SectionHeader(
 				title: title,
 				actionTitle: showsAll ? "Show Less" : "Show All",
-				action: !module.isComplete || module.items.count > shortTrackCount ? { showsAll.toggle() } : nil
+				action: !module.isComplete || module.items.count > shortTrackCount ? { page.toggle(id) } : nil
 			)
 			.padding(.horizontal, PAGEPADDING)
 			TrackList(tracks: Array(items.compactMap(\.track).prefix(showsAll ? items.count : shortTrackCount)),
@@ -215,7 +224,7 @@ private struct HomeSection: View {
 		}
 		// Tidal can choose others this time, but the ones already shown stay where they are
 		var ids = Set<String>()
-		allItems = (module.items + loadedItems).filter { ids.insert($0.id).inserted }
+		page.loadedItems[id] = (module.items + loadedItems).filter { ids.insert($0.id).inserted }
 	}
 }
 

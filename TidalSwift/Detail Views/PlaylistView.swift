@@ -26,7 +26,7 @@ struct PlaylistView: View {
 	}
 	
 	var body: some View {
-		ScrollView {
+		PageScrollView {
 			if let items = viewState.stack.last?.playlistItems,
 			   let playlist = viewState.stack.last?.playlist {
 				VStack(alignment: .leading, spacing: 0) {

@@ -387,7 +387,7 @@ private struct PageView: View {
 	
 	var body: some View {
 		Group {
-			if let viewType = viewState.stack.last?.viewType {
+			if let viewType = viewState.stack.last?.viewType, let page = viewState.pages.last {
 				Group {
 					// Search
 					if viewType == .search {
@@ -427,18 +427,17 @@ private struct PageView: View {
 					// Single Things
 					else if viewType == .artist {
 						ArtistView(session: session, player: player, viewState: viewState)
-							// Another artist starts at the top
-							.id(viewState.stack.last?.artist?.id)
 					} else if viewType == .album {
 						AlbumView(session: session, player: player)
-							// Another version of the album starts at the top
-							.id(viewState.stack.last?.album?.id)
 					} else if viewType == .playlist {
 						PlaylistView(session: session, player: player)
 					} else if viewType == .mix {
 						MixPlaylistView(session: session, player: player)
 					}
 				}
+				.environment(page)
+				// Every page starts with its own state, also if it's the same kind as the one before
+				.id(page.id)
 			} else {
 				Color.clear
 					.pageTitle("Driftglass")

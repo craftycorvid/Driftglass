@@ -24,7 +24,7 @@ struct FeedView: View {
 	var body: some View {
 		@Bindable var viewState = viewState
 		
-		ScrollView {
+		PageScrollView {
 			if let albums {
 				AlbumGrid(albums: albums, showArtists: true, showReleaseDate: true, session: session, player: player)
 					.padding(PAGEPADDING)

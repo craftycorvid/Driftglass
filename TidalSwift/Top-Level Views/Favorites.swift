@@ -53,7 +53,7 @@ struct FavoritePlaylists: View {
 	}
 	
 	var body: some View {
-		ScrollView {
+		PageScrollView {
 			VStack(alignment: .leading, spacing: 16) {
 				if let folder {
 					path(to: folder)
@@ -151,7 +151,7 @@ struct FavoriteAlbums: View {
 	var body: some View {
 		@Bindable var sortingState = sortingState
 		
-		ScrollView {
+		PageScrollView {
 			if let albums = viewState.stack.last?.albums {
 				AlbumGrid(albums: albums.sortedAlbums(by: sortingState.favoriteAlbumSorting).reversed(sortingState.favoriteAlbumReversed), showArtists: true, session: session, player: player)
 				.padding(PAGEPADDING)
@@ -186,7 +186,7 @@ struct FavoriteTracks: View {
 	var body: some View {
 		@Bindable var sortingState = sortingState
 		
-		ScrollView {
+		PageScrollView {
 			if let tracks = viewState.stack.last?.tracks {
 				TrackList(tracks: tracks.sortedTracks(by: sortingState.favoriteTrackSorting).reversed(sortingState.favoriteTrackReversed),
 						  showCover: true, showAlbumTrackNumber: false,
@@ -231,7 +231,7 @@ struct FavoriteVideos: View {
 	var body: some View {
 		@Bindable var sortingState = sortingState
 		
-		ScrollView {
+		PageScrollView {
 			if let videos = viewState.stack.last?.videos {
 				VideoGrid(videos: videos.sortedVideos(by: sortingState.favoriteVideoSorting).reversed(sortingState.favoriteVideoReversed),
 						  showArtists: true, session: session, player: player)
@@ -264,7 +264,7 @@ struct FavoriteArtists: View {
 	var body: some View {
 		@Bindable var sortingState = sortingState
 		
-		ScrollView {
+		PageScrollView {
 			if let artists = viewState.stack.last?.artists {
 				ArtistGrid(artists: artists.sortedArtists(by: sortingState.favoriteArtistSorting).reversed(sortingState.favoriteArtistReversed), session: session, player: player)
 				.padding(PAGEPADDING)

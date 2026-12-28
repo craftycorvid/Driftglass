@@ -36,7 +36,7 @@ struct SearchView: View {
 	var body: some View {
 		@Bindable var viewState = viewState
 		
-		ScrollView {
+		PageScrollView {
 			VStack(alignment: .leading, spacing: 0) {
 				Picker("Category", selection: $viewState.searchCategory) {
 					ForEach(SearchCategory.allCases, id: \.self) { category in
@@ -138,21 +138,21 @@ private struct TopSearchResults: View {
 			}
 			if response.artists.count > 1 {
 				section(.artists, isComplete: response.artists.count <= shelfCount) {
-					CardShelf(items: Array(response.artists.prefix(shelfCount))) { artist in
+					CardShelf(id: SearchCategory.artists.rawValue, items: Array(response.artists.prefix(shelfCount))) { artist in
 						ArtistGridItem(artist: artist, session: session, player: player)
 					}
 				}
 			}
 			if !response.playlists.isEmpty {
 				section(.playlists, isComplete: response.playlists.count <= shelfCount) {
-					CardShelf(items: Array(response.playlists.prefix(shelfCount))) { playlist in
+					CardShelf(id: SearchCategory.playlists.rawValue, items: Array(response.playlists.prefix(shelfCount))) { playlist in
 						PlaylistGridItem(playlist: playlist, session: session, player: player)
 					}
 				}
 			}
 			if !response.videos.isEmpty {
 				section(.videos, isComplete: response.videos.count <= shelfCount) {
-					CardShelf(items: Array(response.videos.prefix(shelfCount))) { video in
+					CardShelf(id: SearchCategory.videos.rawValue, items: Array(response.videos.prefix(shelfCount))) { video in
 						VideoGridItem(video: video, showArtist: true, session: session, player: player)
 					}
 				}

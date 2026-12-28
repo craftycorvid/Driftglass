@@ -9,6 +9,8 @@ import SwiftUI
 
 /// A row of `GridCard`s, which scrolls to the side
 struct CardShelf<Item: Identifiable, Card: View>: View {
+	/// Tells it apart from the other rows of the page
+	let id: String
 	let items: [Item]
 	/// Tells which cards are completely visible, whenever that changes
 	var onScroll: (Range<Int>) -> Void = { _ in }
@@ -17,7 +19,7 @@ struct CardShelf<Item: Identifiable, Card: View>: View {
 	private let coordinateSpace = "CardShelf"
 	
 	var body: some View {
-		ScrollView(.horizontal) {
+		PageScrollView(axis: .horizontal, id: id) {
 			LazyHStack(alignment: .top, spacing: CardShelfLayout.spacing) {
 				ForEach(items) { item in
 					card(item)
@@ -60,19 +62,28 @@ nonisolated private enum CardShelfLayout {
 /// A titled shelf, which can be opened to a grid of all its cards if they don't fit. Without items, there's nothing.
 struct CardShelfSection<Item: Identifiable, Card: View>: View {
 	let title: String
+	/// Only needed if the page can have sections with the same title
+	var id: String?
 	let items: [Item]
 	/// Whether there are more items, which can be added once all are shown
 	var hasMore = false
-	var onShowAll: (Bool) -> Void = { _ in }
 	@ViewBuilder let card: (Item) -> Card
 	
-	@State private var showsAll = false
 	/// Nil until it's known
 	@State private var width: CGFloat?
 	@State private var visibleCards = 0..<0
+	@Environment(PageState.self) private var page
 	@Environment(\.accessibilityReduceMotion) private var reduceMotion
 	
 	private let columns = [GridItem(.adaptive(minimum: CardShelfLayout.cardWidth, maximum: CardShelfLayout.cardWidth), spacing: CardShelfLayout.spacing, alignment: .top)]
+	
+	private var sectionId: String {
+		id ?? title
+	}
+	
+	private var showsAll: Bool {
+		page.isExpanded(sectionId)
+	}
 	
 	private var needsMoreSpace: Bool {
 		guard let width else { return false }
@@ -90,7 +101,7 @@ struct CardShelfSection<Item: Identifiable, Card: View>: View {
 					SectionHeader(
 						title: title,
 						actionTitle: showsAll ? "Show Less" : "Show All",
-						action: canShowAll ? { showsAll.toggle() } : nil,
+						action: canShowAll ? { page.toggle(sectionId) } : nil,
 						controls: {
 							if needsMoreSpace && !showsAll {
 								scrollButtons(scrollView)
@@ -99,7 +110,8 @@ struct CardShelfSection<Item: Identifiable, Card: View>: View {
 					)
 					.frame(minHeight: 26)
 					.padding(.horizontal, PAGEPADDING)
-					if showsAll && canShowAll {
+					// Until the width is known, an open section is as high as it was, so the page can start where it was left
+					if showsAll && (canShowAll || width == nil) {
 						LazyVGrid(columns: columns, alignment: .leading, spacing: 24) {
 							ForEach(items) { item in
 								card(item)
@@ -107,16 +119,13 @@ struct CardShelfSection<Item: Identifiable, Card: View>: View {
 						}
 						.padding(.horizontal, PAGEPADDING)
 					} else {
-						CardShelf(items: items, onScroll: { visibleCards = $0 }, card: card)
+						CardShelf(id: sectionId, items: items, onScroll: { visibleCards = $0 }, card: card)
 					}
 				}
 				.onGeometryChange(for: CGFloat.self) { proxy in
 					proxy.size.width
 				} action: { width in
 					self.width = width
-				}
-				.onChange(of: showsAll) {
-					onShowAll(showsAll)
 				}
 			}
 		}

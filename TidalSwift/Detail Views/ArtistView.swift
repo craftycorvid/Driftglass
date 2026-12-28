@@ -32,8 +32,8 @@ struct ArtistView: View {
 	
 	private let shortTopTrackCount = 5
 	
-	@State private var showsAllTopTracks = false
 	@Environment(FavoritesState.self) private var favoritesState
+	@Environment(PageState.self) private var page
 	
 	init(session: Session, player: Player, viewState: ViewState) {
 		self.session = session
@@ -76,7 +76,7 @@ struct ArtistView: View {
 	}
 	
 	var body: some View {
-		ScrollView {
+		PageScrollView {
 			if let artist {
 				VStack(alignment: .leading, spacing: 0) {
 					header(artist)
@@ -123,14 +123,16 @@ struct ArtistView: View {
 	}
 	
 	private var topTrackSection: some View {
-		VStack(alignment: .leading, spacing: 4) {
+		let title = "Top Tracks"
+		let showsAll = page.isExpanded(title)
+		return VStack(alignment: .leading, spacing: 4) {
 			SectionHeader(
-				title: "Top Tracks",
-				actionTitle: showsAllTopTracks ? "Show Less" : "Show All",
-				action: topTracks.count > shortTopTrackCount ? { showsAllTopTracks.toggle() } : nil
+				title: title,
+				actionTitle: showsAll ? "Show Less" : "Show All",
+				action: topTracks.count > shortTopTrackCount ? { page.toggle(title) } : nil
 			)
 			.padding(.horizontal, PAGEPADDING)
-			TrackList(tracks: showsAllTopTracks ? topTracks : Array(topTracks.prefix(shortTopTrackCount)),
+			TrackList(tracks: showsAll ? topTracks : Array(topTracks.prefix(shortTopTrackCount)),
 					  showCover: true, showAlbumTrackNumber: false,
 					  showArtist: true, showAlbum: true, playlist: nil, source: (artist?.id).map(PlaySource.artist),
 					  session: session, player: player)

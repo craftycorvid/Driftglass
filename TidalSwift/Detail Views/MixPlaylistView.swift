@@ -16,7 +16,7 @@ struct MixPlaylistView: View {
 	@Environment(ViewState.self) private var viewState
 	
 	var body: some View {
-		ScrollView {
+		PageScrollView {
 			if let mix = viewState.stack.last?.mix, let tracks = viewState.stack.last?.tracks {
 				VStack(alignment: .leading, spacing: 0) {
 					DetailHeader(title: mix.title) {

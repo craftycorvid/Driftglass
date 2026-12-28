@@ -24,7 +24,7 @@ struct AlbumView: View {
 	@State private var isOffline: Bool = false
 	
 	var body: some View {
-		ScrollView {
+		PageScrollView {
 			if let album = viewState.stack.last?.album,
 			   let tracks = viewState.stack.last?.tracks {
 				VStack(alignment: .leading, spacing: 0) {

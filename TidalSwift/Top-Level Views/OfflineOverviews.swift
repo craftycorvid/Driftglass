@@ -19,7 +19,7 @@ struct OfflinePlaylistsView: View {
 	var body: some View {
 		@Bindable var sortingState = sortingState
 		
-		ScrollView {
+		PageScrollView {
 			if let playlists = viewState.stack.last?.playlists {
 				PlaylistGrid(playlists: playlists.sortedPlaylists(by: sortingState.offlinePlaylistSorting).reversed(sortingState.offlinePlaylistReversed), session: session, player: player)
 				.padding(PAGEPADDING)
@@ -49,7 +49,7 @@ struct OfflineAlbumsView: View {
 	var body: some View {
 		@Bindable var sortingState = sortingState
 		
-		ScrollView {
+		PageScrollView {
 			if let albums = viewState.stack.last?.albums {
 				AlbumGrid(albums: albums.sortedAlbums(by: sortingState.offlineAlbumSorting).reversed(sortingState.offlineAlbumReversed), showArtists: true, session: session, player: player)
 				.padding(PAGEPADDING)
@@ -80,7 +80,7 @@ struct OfflineTracksView: View {
 	var body: some View {
 		@Bindable var sortingState = sortingState
 		
-		ScrollView {
+		PageScrollView {
 			if let tracks = viewState.stack.last?.tracks {
 				TrackList(tracks: tracks.sortedTracks(by: sortingState.offlineTrackSorting).reversed(sortingState.offlineTrackReversed),
 						  showCover: true, showAlbumTrackNumber: false,
@@ -114,7 +114,7 @@ struct OfflineVideosView: View {
 	var body: some View {
 		@Bindable var sortingState = sortingState
 		
-		ScrollView {
+		PageScrollView {
 			if let videos = viewState.stack.last?.videos {
 				VideoGrid(videos: videos.sortedVideos(by: sortingState.offlineVideoSorting).reversed(sortingState.offlineVideoReversed),
 						  showArtists: true, session: session, player: player)

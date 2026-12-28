@@ -168,7 +168,19 @@ final class ViewState {
 	var homeFeed: HomeFeed = .forYou
 	/// Kept here instead of in the view, so it isn't saved with the history
 	var homeContents: [HomeFeed: HomeContent] = [:]
-	var stack: [TidalSwiftView] = [] { didSet { hasUnsavedChanges = true } }
+	var stack: [TidalSwiftView] = [] {
+		didSet {
+			hasUnsavedChanges = true
+			if pages.count > stack.count {
+				pages.removeLast(pages.count - stack.count)
+			}
+			while pages.count < stack.count {
+				pages.append(PageState())
+			}
+		}
+	}
+	/// How the pages on the stack look, in the same order. A page has the same one for as long as it's on the stack.
+	@ObservationIgnored private(set) var pages: [PageState] = []
 	var history: [TidalSwiftView] = []
 	/// The details shown in front of the page
 	var infoSheet: InfoSheet?

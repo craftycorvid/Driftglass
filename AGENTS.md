@@ -23,6 +23,7 @@ Keep app-facing code in `TidalSwift/...` and platform-agnostic API/domain logic 
 
 **State Management (`TidalSwift/Helpers/`):**
 - `ViewState.swift` — navigation stack, view history, and per-view cached content
+- `PageState.swift` — how each page on the stack was left (scroll position, opened sections), so going back restores it. Pages use `PageScrollView` instead of `ScrollView` for this.
 - `PlaybackInfo.swift` — observable playback metadata (current track, position)
 - `QueueInfo.swift` — observable queue state
 - `SortingState.swift` — observable sort preferences
