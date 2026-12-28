@@ -89,7 +89,7 @@ struct AlbumView: View {
 				}
 				.secondaryIconColor()
 				if !album.maxQualityString.isEmpty {
-					QualityBadge(quality: album.maxQualityString, isSmall: true)
+					QualityBadge(quality: album.maxQualityString, isMax: album.maxQuality == .max, isSmall: true)
 						.fixedSize()
 						.help("Maximum available quality: \(album.maxQualityString)")
 				}

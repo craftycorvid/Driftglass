@@ -7,10 +7,11 @@
 
 import SwiftUI
 
-/// An audio quality in a colored capsule
+/// An audio quality in a colored capsule, which is gold for Max
 struct QualityBadge: View {
-	/// Its name or its details, like "24-bit / 96 kHz"
+	/// Its name or its details, like "24-bit 96 kHz"
 	let quality: String
+	let isMax: Bool
 	/// Fits into a line of text
 	var isSmall = false
 	
@@ -19,11 +20,11 @@ struct QualityBadge: View {
 			.fontWeight(.semibold)
 			.font(isSmall ? .caption2 : .caption)
 			.lineLimit(1)
-			.foregroundStyle(Color.qualityForeground)
+			.foregroundStyle(isMax ? Color.qualityMaxForeground : .qualityForeground)
 			.padding(.horizontal, isSmall ? 7 : 12)
 			.padding(.vertical, isSmall ? 1.5 : 0)
 			.frame(height: isSmall ? nil : 28)
-			.background(Color.qualityBackground, in: .capsule)
+			.background(isMax ? Color.qualityMaxBackground : .qualityBackground, in: .capsule)
 			.accessibilityElement()
 			.accessibilityLabel("Audio Quality")
 			.accessibilityValue(quality)

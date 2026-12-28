@@ -41,16 +41,24 @@ protocol AudioVersions {
 }
 
 extension AudioVersions {
+	/// The highest available stereo quality. Nil if there's none or it's unknown.
+	var maxQuality: AudioQuality? {
+		// Tidal reports Atmos-only music as LOW, which says nothing about the Atmos stream
+		guard hasStereo else {
+			return nil
+		}
+		return hasHiRes ? .max : audioQuality
+	}
+	
 	/// The highest available quality, like "MAX · ATMOS". Empty if it's unknown.
 	var maxQualityString: String {
-		// Tidal reports Atmos-only music as LOW, which says nothing about the Atmos stream
 		guard hasStereo else {
 			return hasDolbyAtmos ? "ATMOS" : ""
 		}
-		guard let quality = hasHiRes ? .max : audioQuality else {
+		guard let maxQuality else {
 			return ""
 		}
-		return quality.label + (hasDolbyAtmos ? " · ATMOS" : "")
+		return maxQuality.label + (hasDolbyAtmos ? " · ATMOS" : "")
 	}
 }
 

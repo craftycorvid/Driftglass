@@ -243,7 +243,7 @@ private struct QualityPill: View {
 		let format = player.currentFormatString()
 		
 		if !format.isEmpty {
-			QualityBadge(quality: format)
+			QualityBadge(quality: format, isMax: player.currentQuality == .max)
 				.help(hasHigherMaximum ? "Current quality: \(current)\nMaximum available quality: \(maximum)" : "Current quality: \(current)")
 		}
 	}
