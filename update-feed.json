@@ -2,6 +2,20 @@
 	"url": "https://github.com/craftycorvid/Driftglass/releases",
 	"items": [
 		{
+			"title": "Driftglass 1.3.0",
+			"text": "New\n- What you play for at least 30 seconds is reported to Tidal, like in the official apps. It shows up in Recently played and counts for your recommendations, also when you listened offline. Turn it off with Account › Report Plays to Tidal.\n- The badge in the player bar shows the bit depth and sample rate. Point at it to see the quality.\n\nImprovements\n- The Hi-Res login opens in its own window, without copying an address.\n- Offline tracks show the quality of the file.\n- Artists without a photo show an album cover right away, as it no longer has to be loaded separately.\n\nFixes\n- Repeat Single plays the track again instead of stopping at the end.",
+			"minOSVersion": {
+				"majorVersion": 14,
+				"minorVersion": 0,
+				"patchVersion": 0
+			},
+			"build": "5",
+			"infoUrl": "https://github.com/craftycorvid/Driftglass/releases/tag/1.3.0-5",
+			"date": 820110403.591063,
+			"version": "1.3.0",
+			"downloadUrl": "https://github.com/craftycorvid/Driftglass/releases/download/1.3.0-5/Driftglass.zip"
+		},
+		{
 			"title": "Driftglass 1.2.0",
 			"text": "New\n- Home, at the top of the sidebar: Tidal's own home page with your shortcuts, mixes and recommendations, as well as Staff Picks and Uploads. Recently played lists only what you played in Tidal's own apps.\n- Artist pages have sections for live albums, compilations, playlists and Fans Also Like.\n\nImprovements\n- Artist pages list everything below each other instead of in tabs. Scroll a section with its arrows, or open all of it with Show All.\n- Artist bios, credits, account info, large covers and the changelog open in a glass panel instead of separate windows.\n- New Releases and My Mixes are right below Home in the sidebar, without a header.\n- Track lists have no credits button any more. Credits are still in the menu of each track.",
 			"minOSVersion": {
