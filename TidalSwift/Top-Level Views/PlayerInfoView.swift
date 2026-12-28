@@ -232,7 +232,7 @@ private struct PlaybackControls: View {
 	}
 }
 
-/// The current quality, followed by the best one available if that's different
+/// The bit depth and sample rate, with the current and the best available quality in the tooltip
 private struct QualityPill: View {
 	let player: Player
 	
@@ -240,9 +240,10 @@ private struct QualityPill: View {
 		let current = player.currentQualityString()
 		let maximum = player.maxQualityString()
 		let hasHigherMaximum = !maximum.isEmpty && maximum != current
+		let format = player.currentFormatString()
 		
-		if !current.isEmpty {
-			QualityBadge(quality: current, maximum: hasHigherMaximum ? maximum : nil)
+		if !format.isEmpty {
+			QualityBadge(quality: format)
 				.help(hasHigherMaximum ? "Current quality: \(current)\nMaximum available quality: \(maximum)" : "Current quality: \(current)")
 		}
 	}

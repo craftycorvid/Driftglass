@@ -43,6 +43,8 @@ class Player {
 	/// What Tidal says it delivers, if it does
 	private var currentStreamQuality: AudioQuality?
 	private var currentIsDolbyAtmos = false
+	/// Nil if it isn't known, as for Dolby Atmos
+	private var currentAudioFormat: AudioFormat?
 	private(set) var nextAudioQuality: AudioQuality
 	private(set) var preferDolbyAtmos: Bool
 	
@@ -347,10 +349,13 @@ class Player {
 		let playedStream: AudioStream
 		let isDolbyAtmos: Bool
 		var streamQuality: AudioQuality?
+		let audioFormat: AudioFormat?
 		if let offlineStream = await offline.stream(for: track) {
 			asset = AVURLAsset(url: offlineStream.url, options: assetOptions)
 			playedStream = offlineStream
 			isDolbyAtmos = offlineStream.isDolbyAtmos
+			audioFormat = isDolbyAtmos ? nil : await AudioFormat(ofFileAt: offlineStream.url)
+			streamQuality = quality(of: offlineStream, format: audioFormat)
 			logger.debug("Play \(track.title) from offline URL\(offlineStream.isDolbyAtmos ? " (Dolby Atmos)" : ""): \(offlineStream.url)")
 		} else {
 			if let stream = await track.audioStream(session: session, audioQuality: nextAudioQuality, preferDolbyAtmos: preferDolbyAtmos) {
@@ -359,6 +364,7 @@ class Player {
 				playedStream = stream
 				isDolbyAtmos = stream.isDolbyAtmos
 				streamQuality = stream.audioQuality
+				audioFormat = AudioFormat(of: stream)
 				logger.debug("Play \(track.title) from online URL\(stream.isDolbyAtmos ? " (Dolby Atmos)" : ""): \(stream.url)")
 			} else {
 				guard loadID == itemLoadID else {
@@ -388,6 +394,7 @@ class Player {
 		currentAudioQuality = nextAudioQuality
 		currentStreamQuality = streamQuality
 		currentIsDolbyAtmos = isDolbyAtmos
+		currentAudioFormat = audioFormat
 		
 		nowPlaying.update(track: track)
 		if playbackInfo.playing {
@@ -690,18 +697,27 @@ class Player {
 		}
 	}
 	
-	func currentQualityString() -> String {
-		guard !queueInfo.queue.isEmpty else {
-			return ""
+	/// Files are stored with the quality that was asked for, but Tidal can have delivered another one
+	private func quality(of offlineStream: AudioStream, format: AudioFormat?) -> AudioQuality? {
+		if let bitDepth = format?.bitDepth {
+			return bitDepth > 16 ? .max : .high
 		}
-		if currentIsDolbyAtmos {
-			return "ATMOS"
+		return switch offlineStream.audioQuality {
+		case .low, .medium: offlineStream.audioQuality
+		default: nil
+		}
+	}
+	
+	/// Nil for Dolby Atmos, or if it isn't known
+	private var currentQuality: AudioQuality? {
+		guard !queueInfo.queue.isEmpty, !currentIsDolbyAtmos else {
+			return nil
 		}
 		if let currentStreamQuality {
-			return currentStreamQuality.label
+			return currentStreamQuality
 		}
 		guard let quality = queueInfo.queue[queueInfo.currentIndex].audioQuality else {
-			return ""
+			return nil
 		}
 		
 		var chosenQuality = currentAudioQuality
@@ -718,7 +734,26 @@ class Player {
 			chosenQuality = .low
 		}
 		
-		return chosenQuality.label
+		return chosenQuality
+	}
+	
+	func currentQualityString() -> String {
+		guard !queueInfo.queue.isEmpty else {
+			return ""
+		}
+		return currentIsDolbyAtmos ? "ATMOS" : currentQuality?.label ?? ""
+	}
+	
+	/// The bit depth and sample rate, like "24-bit / 96 kHz", or the quality if Tidal doesn't tell them, as for Dolby Atmos.
+	/// Empty until the track is loaded.
+	func currentFormatString() -> String {
+		guard !queueInfo.queue.isEmpty else {
+			return ""
+		}
+		if let currentAudioFormat {
+			return currentAudioFormat.label(for: currentQuality)
+		}
+		return currentIsDolbyAtmos || currentStreamQuality != nil ? currentQualityString() : ""
 	}
 	
 	func maxQualityString() -> String {

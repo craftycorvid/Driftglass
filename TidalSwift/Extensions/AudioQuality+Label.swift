@@ -21,6 +21,15 @@ extension AudioQuality {
 			"MAX"
 		}
 	}
+	
+	/// In kbps. Nil for lossless audio, whose bitrate depends on the music.
+	var lossyBitrate: Int? {
+		switch self {
+		case .low: 96
+		case .medium: 320
+		case .high, .max: nil
+		}
+	}
 }
 
 /// Something with details about the audio versions it's available in
