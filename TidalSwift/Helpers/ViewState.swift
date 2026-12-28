@@ -85,12 +85,14 @@ nonisolated struct TidalSwiftView: Codable, Equatable, Identifiable {
 	
 	var searchResponse: SearchResponse?
 	var mixes: [MixesItem]?
-	var artists: [Artist]?
+	var artists: [Artist]?				// For an album, the related ones
 	var albums: [Album]?				// For an album, its other versions
 	var albumsEpsAndSingles: [Album]?	// Artist EPS & Singles
 	var albumsLive: [Album]?			// Artist Live Albums
 	var albumsCompilations: [Album]?	// Artist Compilations
 	var albumsAppearances: [Album]?		// Artist Appearances
+	var albumsMoreByArtist: [Album]?	// Album: More Albums by its Artist
+	var albumsRelated: [Album]?			// Album: Related Albums
 	var playlists: [Playlist]?
 	var tracks: [Track]?
 	var videos: [Video]?
@@ -109,6 +111,7 @@ nonisolated struct TidalSwiftView: Codable, Equatable, Identifiable {
 			lhs.artists == rhs.artists && lhs.albums == rhs.albums &&
 			lhs.albumsEpsAndSingles == rhs.albumsEpsAndSingles && lhs.albumsLive == rhs.albumsLive &&
 			lhs.albumsCompilations == rhs.albumsCompilations && lhs.albumsAppearances == rhs.albumsAppearances &&
+			lhs.albumsMoreByArtist == rhs.albumsMoreByArtist && lhs.albumsRelated == rhs.albumsRelated &&
 			lhs.playlists == rhs.playlists && lhs.tracks == rhs.tracks &&
 			lhs.videos == rhs.videos && lhs.playlistItems == rhs.playlistItems
 	}

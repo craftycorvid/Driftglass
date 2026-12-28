@@ -48,6 +48,9 @@ nonisolated struct ViewCache: Codable {
 	var artistVideos: [Int: [Video]] = [:]
 	var albumTracks: [Int: [Track]] = [:]
 	var albumOtherVersions: [Int: [Album]] = [:]
+	var albumMoreByArtist: [Int: [Album]] = [:]
+	var albumRelatedAlbums: [Int: [Album]] = [:]
+	var albumRelatedArtists: [Int: [Artist]] = [:]
 	var playlistItems: [String: [PlaylistItem]] = [:]
 	
 	/// Call it after storing the content of a page. Removes the oldest pages if there are too many.
@@ -78,6 +81,9 @@ nonisolated struct ViewCache: Codable {
 		case .album(let id):
 			albumTracks[id] = nil
 			albumOtherVersions[id] = nil
+			albumMoreByArtist[id] = nil
+			albumRelatedAlbums[id] = nil
+			albumRelatedArtists[id] = nil
 		case .playlist(let id):
 			playlistItems[id] = nil
 		}

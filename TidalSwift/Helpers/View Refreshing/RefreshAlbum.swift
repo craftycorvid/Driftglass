@@ -25,6 +25,9 @@ extension ViewState {
 		
 		view.tracks = cache.albumTracks[album.id] ?? offline.getTracks(for: album)
 		view.albums = cache.albumOtherVersions[album.id]
+		view.albumsMoreByArtist = cache.albumMoreByArtist[album.id]
+		view.albumsRelated = cache.albumRelatedAlbums[album.id]
+		view.artists = cache.albumRelatedArtists[album.id]
 		view.loadingState = .loading
 		replaceCurrentView(with: view)
 		
@@ -47,6 +50,9 @@ extension ViewState {
 		}
 		
 		async let otherVersions = session.albumOtherVersions(albumId: album.id)
+		async let moreByArtist = session.albumMoreByArtist(albumId: album.id, limit: 50)
+		async let relatedAlbums = session.albumRelatedAlbums(albumId: album.id, limit: 50)
+		async let relatedArtists = session.albumRelatedArtists(albumId: album.id, limit: 50)
 		
 		// The album of a track has only a few details, but on the home page also the release date
 		if album.releaseDate == nil || (album.artist == nil && album.artists == nil) {
@@ -77,10 +83,19 @@ extension ViewState {
 		guard !Task.isCancelled else { return }
 		replaceCurrentView(with: view)
 		
-		// They're below the tracks, which don't wait for them
-		guard let otherVersions = await otherVersions, !Task.isCancelled else { return }
-		view.albums = otherVersions
-		cache.albumOtherVersions[album.id] = otherVersions
+		// These are below the tracks, which don't wait for them
+		let (loadedVersions, loadedMore, loadedAlbums, loadedArtists) = await (otherVersions, moreByArtist, relatedAlbums, relatedArtists)
+		guard !Task.isCancelled else { return }
+		guard loadedVersions != nil || loadedMore != nil || loadedAlbums != nil || loadedArtists != nil else { return }
+		// What couldn't be loaded stays as it was in the cache
+		view.albums = loadedVersions ?? view.albums
+		view.albumsMoreByArtist = loadedMore ?? view.albumsMoreByArtist
+		view.albumsRelated = loadedAlbums ?? view.albumsRelated
+		view.artists = loadedArtists ?? view.artists
+		cache.albumOtherVersions[album.id] = view.albums
+		cache.albumMoreByArtist[album.id] = view.albumsMoreByArtist
+		cache.albumRelatedAlbums[album.id] = view.albumsRelated
+		cache.albumRelatedArtists[album.id] = view.artists
 		cache.didStore(.album(album.id))
 		replaceCurrentView(with: view)
 	}
