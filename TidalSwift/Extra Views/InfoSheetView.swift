@@ -43,7 +43,6 @@ struct InfoSheetView: View {
 	/// The sheet stays smaller than this
 	let windowSize: CGSize
 	
-	@Environment(ArtistPhotos.self) private var artistPhotos
 	@Environment(\.dismiss) private var dismiss
 	
 	var body: some View {
@@ -114,7 +113,7 @@ struct InfoSheetView: View {
 	private var artworkUrl: URL? {
 		switch sheet {
 		case .artistBio(let artist):
-			artistPhotos.url(for: artist, resolution: 320)
+			artist.pictureUrl(session: session, resolution: 320)
 		case .albumCredits(let album):
 			album.getCoverUrl(session: session, resolution: 320)
 		case .trackCredits(let track):

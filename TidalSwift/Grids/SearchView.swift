@@ -176,11 +176,10 @@ private struct ArtistResultCard: View {
 	
 	@Environment(ViewState.self) private var viewState
 	@Environment(FavoritesState.self) private var favoritesState
-	@Environment(ArtistPhotos.self) private var artistPhotos
 	
 	var body: some View {
 		HStack(spacing: 20) {
-			CoverThumbnail(url: artistPhotos.url(for: artist, resolution: 320), size: 112, cornerRadius: 56)
+			CoverThumbnail(url: artist.pictureUrl(session: session, resolution: 320), size: 112, cornerRadius: 56)
 			VStack(alignment: .leading, spacing: 4) {
 				Text("Artist")
 					.foregroundStyle(.secondaryText)
@@ -209,9 +208,6 @@ private struct ArtistResultCard: View {
 		.modifier(ResultCard(cornerRadius: 20) {
 			viewState.push(artist: artist)
 		})
-		.task(id: artist.id) {
-			await artistPhotos.load(for: artist)
-		}
 		.contextMenu {
 			ArtistContextMenu(artist: artist, session: session, player: player)
 		}

@@ -53,11 +53,13 @@ extension ViewState {
 			return
 		}
 		
-		if artist.url == nil {
+		if artist.url == nil || artist.pictureUrl(session: session, resolution: 320) == nil {
 			logger.debug("Album incomplete. Loading complete Artist: \(artist.name)")
 			if let tArtist = await session.artist(artistId: artist.id) {
 				guard !Task.isCancelled else { return }
 				view.artist = tArtist
+				// Shows the picture before the lists are loaded
+				replaceCurrentView(with: view)
 			} else {
 				guard !Task.isCancelled else { return }
 				view.loadingState = .error

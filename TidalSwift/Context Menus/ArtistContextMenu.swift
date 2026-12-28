@@ -20,7 +20,6 @@ struct ArtistContextMenu: View {
 	@Environment(ViewState.self) private var viewState
 	@Environment(Offline.self) private var offline
 	@Environment(FavoritesState.self) private var favoritesState
-	@Environment(ArtistPhotos.self) private var artistPhotos
 	
 	var body: some View {
 		Group {
@@ -89,7 +88,7 @@ struct ArtistContextMenu: View {
 				} label: {
 					Text("Radio")
 				}
-				if let pictureUrl = artistPhotos.url(for: artist, resolution: 750) {
+				if let pictureUrl = artist.pictureUrl(session: session, resolution: 750) {
 					Button {
 						logger.debug("Picture")
 						viewState.show(.image(pictureUrl, title: artist.name))

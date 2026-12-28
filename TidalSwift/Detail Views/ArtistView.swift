@@ -27,12 +27,13 @@ struct ArtistView: View {
 	private var appearances: [Album] = []
 	private var videos: [Video] = []
 	private var fansAlsoLike: [Artist] = []
+	/// Artists with the same ID are equal, so without this, the view wouldn't update if only their pictures change
+	private var pictureUrls: [URL?] = []
 	
 	private let shortTopTrackCount = 5
 	
 	@State private var showsAllTopTracks = false
 	@Environment(FavoritesState.self) private var favoritesState
-	@Environment(ArtistPhotos.self) private var artistPhotos
 	
 	init(session: Session, player: Player, viewState: ViewState) {
 		self.session = session
@@ -70,6 +71,7 @@ struct ArtistView: View {
 			if let fansAlsoLike = view.artists {
 				self.fansAlsoLike = fansAlsoLike
 			}
+			pictureUrls = ([artist].compactMap(\.self) + fansAlsoLike).map { $0.pictureUrl(session: session, resolution: 320) }
 		}
 	}
 	
@@ -97,8 +99,8 @@ struct ArtistView: View {
 	private func header(_ artist: Artist) -> some View {
 		DetailHeader(title: artist.name, isRound: true) {
 			CoverButton(
-				url: artistPhotos.url(for: artist, resolution: 320),
-				largeUrl: artistPhotos.url(for: artist, resolution: 750),
+				url: artist.pictureUrl(session: session, resolution: 320),
+				largeUrl: artist.pictureUrl(session: session, resolution: 750),
 				title: artist.name
 			)
 		} info: {
@@ -117,9 +119,6 @@ struct ArtistView: View {
 				ShareLink(item: url.tidalShareUrl, preview: SharePreview(artist.name))
 					.help("Share")
 			}
-		}
-		.task(id: artist.id) {
-			await artistPhotos.load(for: artist)
 		}
 	}
 	

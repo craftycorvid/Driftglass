@@ -16,13 +16,21 @@ struct ArtistGridItem: View {
 	let artist: Artist
 	let session: Session
 	let player: Player
+	/// Artists with the same ID are equal, so without this, the view wouldn't update if only the picture changes
+	private let pictureUrl: URL?
 	
 	@Environment(ViewState.self) private var viewState
-	@Environment(ArtistPhotos.self) private var artistPhotos
+	
+	init(artist: Artist, session: Session, player: Player) {
+		self.artist = artist
+		self.session = session
+		self.player = player
+		pictureUrl = artist.pictureUrl(session: session, resolution: 320)
+	}
 	
 	var body: some View {
 		GridCard(isRound: true, play: play) {
-			if let pictureUrl = artistPhotos.url(for: artist, resolution: 320) {
+			if let pictureUrl {
 				AsyncImage(url: pictureUrl)
 					.aspectRatio(contentMode: .fill)
 					.accessibilityHidden(true)
@@ -32,9 +40,6 @@ struct ArtistGridItem: View {
 		} details: {
 			Text(artist.name)
 				.fontWeight(.medium)
-		}
-		.task(id: artist.id) {
-			await artistPhotos.load(for: artist)
 		}
 		.help(artist.name)
 		.onTapGesture(count: 2, perform: play)

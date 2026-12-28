@@ -40,7 +40,6 @@ private struct ShortcutCard: View {
 	let player: Player
 	
 	@Environment(ViewState.self) private var viewState
-	@Environment(ArtistPhotos.self) private var artistPhotos
 	@State private var isHovered = false
 	
 	private let coverSize: CGFloat = 40
@@ -66,11 +65,6 @@ private struct ShortcutCard: View {
 		.contentShape(shape)
 		.onHover { hovering in
 			isHovered = hovering
-		}
-		.task(id: item.id) {
-			if let artist = item.artist {
-				await artistPhotos.load(for: artist)
-			}
 		}
 		.help([title, subtitle].compactMap(\.self).joined(separator: " – "))
 		.onTapGesture(count: 2, perform: play)
@@ -146,7 +140,7 @@ private struct ShortcutCard: View {
 		let resolution = 160
 		return switch item {
 		case let .album(album): album.getCoverUrl(session: session, resolution: resolution)
-		case let .artist(artist): artistPhotos.url(for: artist, resolution: resolution)
+		case let .artist(artist): artist.pictureUrl(session: session, resolution: resolution)
 		case let .mix(mix): mix.imageUrl(resolution: resolution)
 		case let .playlist(playlist): playlist.imageUrl(session: session, resolution: resolution)
 		case let .track(track): track.getCoverUrl(session: session, resolution: resolution)

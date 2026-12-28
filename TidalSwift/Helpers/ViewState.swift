@@ -100,7 +100,8 @@ struct TidalSwiftView: Codable, Equatable, Identifiable {
 	var folderItems: [PlaylistFolderItem]?
 	
 	static func == (lhs: TidalSwiftView, rhs: TidalSwiftView) -> Bool {
-		lhs.viewType == rhs.viewType && lhs.artist == rhs.artist &&
+		// Artists with the same ID are equal, also if one lacks the picture because it's from a track
+		lhs.viewType == rhs.viewType && lhs.artist == rhs.artist && lhs.artist?.picture == rhs.artist?.picture &&
 			lhs.album == rhs.album && lhs.playlist == rhs.playlist &&
 			lhs.folder == rhs.folder && lhs.folderItems == rhs.folderItems &&
 			lhs.mix == rhs.mix && lhs.loadingState == rhs.loadingState &&
