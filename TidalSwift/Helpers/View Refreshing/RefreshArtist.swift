@@ -99,14 +99,36 @@ extension ViewState {
 			view.loadingState = .successful
 			cache.artistTopTracks[artist.id] = view.tracks
 			cache.artistAlbums[artist.id] = view.albums
-			cache.artistAlbumsEpsAndSingles[artist.id] = view.albumsEpsAndSingles
 			cache.artistAlbumsLive[artist.id] = view.albumsLive
 			cache.artistAlbumsCompilations[artist.id] = view.albumsCompilations
-			cache.artistAlbumsAppearances[artist.id] = view.albumsAppearances
-			cache.artistPlaylists[artist.id] = view.playlists
-			cache.artistFansAlsoLike[artist.id] = view.artists
+			// These may have failed to load, which shouldn't clear them from the cache
+			if let albumsEpsAndSingles = view.albumsEpsAndSingles {
+				cache.artistAlbumsEpsAndSingles[artist.id] = albumsEpsAndSingles
+			}
+			if let albumsAppearances = view.albumsAppearances {
+				cache.artistAlbumsAppearances[artist.id] = albumsAppearances
+			}
+			if let playlists = view.playlists {
+				cache.artistPlaylists[artist.id] = playlists
+			}
+			if let artists = view.artists {
+				cache.artistFansAlsoLike[artist.id] = artists
+			}
 			cache.artistVideos[artist.id] = view.videos
+			cache.didStore(.artist(artist.id))
 		} else {
+			view.tracks = view.tracks ?? cache.artistTopTracks[artist.id]
+			if view.albums == nil {
+				view.albums = cache.artistAlbums[artist.id]
+				// Sorted out of the albums, so they're missing as well
+				view.albumsLive = cache.artistAlbumsLive[artist.id]
+				view.albumsCompilations = cache.artistAlbumsCompilations[artist.id]
+			}
+			view.albumsEpsAndSingles = view.albumsEpsAndSingles ?? cache.artistAlbumsEpsAndSingles[artist.id]
+			view.albumsAppearances = view.albumsAppearances ?? cache.artistAlbumsAppearances[artist.id]
+			view.playlists = view.playlists ?? cache.artistPlaylists[artist.id]
+			view.artists = view.artists ?? cache.artistFansAlsoLike[artist.id]
+			view.videos = view.videos ?? cache.artistVideos[artist.id]
 			view.loadingState = .error
 		}
 		replaceCurrentView(with: view)

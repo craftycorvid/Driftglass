@@ -81,7 +81,7 @@ struct LoadingSpinner: View {
 	}
 }
 
-enum LoadingState: Int, Codable {
+nonisolated enum LoadingState: Int, Codable {
 	case loading
 	case successful
 	case error

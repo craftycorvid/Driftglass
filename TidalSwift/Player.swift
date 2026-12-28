@@ -458,7 +458,7 @@ class Player {
 		Task {
 			// Videos are left out, as they open in a window of their own. The track list would have their "Audio from video" track instead.
 			let apiTracks = await session.playlistItems(playlistId: playlist.uuid)?.compactMap(\.track)
-			let offlineTracks = await offline.getTracks(for: playlist)
+			let offlineTracks = offline.getTracks(for: playlist)
 			if let tracks = apiTracks ?? offlineTracks {
 				add(tracks: tracks, when, source: .playlist(playlist.uuid))
 			}
@@ -474,7 +474,7 @@ class Player {
 	func add(album: Album, _ when: When) {
 		Task {
 			let apiTracks = await session.albumTracks(albumId: album.id)
-			let offlineTracks = await offline.getTracks(for: album)
+			let offlineTracks = offline.getTracks(for: album)
 			if let tracks = apiTracks ?? offlineTracks {
 				add(tracks: tracks, when, source: .album(album.id))
 			} else if when == .now {

@@ -105,10 +105,7 @@ struct LyricsView: View {
 			}
 		}
 		.modifier(LyricsFollowing(player: player))
-		.task(id: queueInfo.queue) {
-			await fetchLyrics()
-		}
-		.task(id: queueInfo.currentIndex) {
+		.task(id: track?.id) {
 			await fetchLyrics()
 		}
 	}
@@ -124,6 +121,10 @@ struct LyricsView: View {
 		loadingState = .loading
 		player.setLyricsLineTimes([])
 		let response = await track.getLyrics(session: session)
+		// The track changed in the meantime, and its own request sets the state
+		guard !Task.isCancelled else {
+			return
+		}
 		lyrics = response?.lyrics
 		syncedLines = response?.syncedLines
 		player.setLyricsLineTimes(syncedLines?.map(\.time) ?? [])

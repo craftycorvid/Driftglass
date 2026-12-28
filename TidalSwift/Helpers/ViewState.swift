@@ -12,7 +12,7 @@ import OSLog
 
 private let logger = Logger(category: "ViewState")
 
-enum ViewType: String, Codable {
+nonisolated enum ViewType: String, Codable {
 	case search = "Search"
 	
 	case home = "Home"
@@ -65,7 +65,7 @@ enum ViewType: String, Codable {
 	}
 }
 
-struct TidalSwiftView: Codable, Equatable, Identifiable {
+nonisolated struct TidalSwiftView: Codable, Equatable, Identifiable {
 	var id: String { viewType.rawValue +
 		String(describing: artist?.id) +
 		String(describing: album?.id) +
@@ -118,6 +118,11 @@ struct TidalSwiftView: Codable, Equatable, Identifiable {
 			lhs.folder?.id == rhs.folder?.id && lhs.mix == rhs.mix
 	}
 	
+	/// Only what's needed to open the view again. Its content can be large, and refreshing the view loads it from the cache anyway.
+	var withoutContent: TidalSwiftView {
+		TidalSwiftView(viewType: viewType, artist: artist, album: album, playlist: playlist, folder: folder, mix: mix)
+	}
+	
 	func isBase() -> Bool {
 		viewType == .home || viewType == .newReleases || viewType == .myMixes ||
 			viewType == .favoriteArtists || viewType == .favoriteAlbums ||
@@ -134,7 +139,7 @@ final class ViewState {
 	let offline: Offline
 	/// Plays videos opened by a link
 	@ObservationIgnored let player: Player
-	@ObservationIgnored var cache: ViewCache
+	@ObservationIgnored var cache: ViewCache { didSet { cacheHasUnsavedChanges = true } }
 	
 	@ObservationIgnored var searchTerm: String = ""
 	/// Kept here, so going back to the results shows the same category
@@ -153,6 +158,7 @@ final class ViewState {
 	@ObservationIgnored var lastSearchTerm: String = ""
 	
 	@ObservationIgnored var hasUnsavedChanges = false
+	@ObservationIgnored var cacheHasUnsavedChanges = false
 	
 	#if canImport(AppKit)
 	/// The main window showing this view state, so other windows can bring it forward
