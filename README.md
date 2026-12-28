@@ -105,7 +105,7 @@ Everything you add to your collection in Tidal is here, too, sorted the way you 
 
 ### Detail Views
 
-The names of artists and albums are links, and album pages show the audio quality.
+The names of artists and albums are links, and album pages show the audio quality. Other versions of an album, like the one in Dolby Atmos or a deluxe edition, are listed below its tracks.
 
 ![Album View](README.assets/AlbumView.png)
 

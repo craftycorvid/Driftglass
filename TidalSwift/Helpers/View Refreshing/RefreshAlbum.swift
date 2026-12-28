@@ -24,6 +24,7 @@ extension ViewState {
 		}
 		
 		view.tracks = cache.albumTracks[album.id] ?? offline.getTracks(for: album)
+		view.albums = cache.albumOtherVersions[album.id]
 		view.loadingState = .loading
 		replaceCurrentView(with: view)
 		
@@ -44,6 +45,8 @@ extension ViewState {
 			replaceCurrentView(with: view)
 			return
 		}
+		
+		async let otherVersions = session.albumOtherVersions(albumId: album.id)
 		
 		// The album of a track has only a few details, but on the home page also the release date
 		if album.releaseDate == nil || (album.artist == nil && album.artists == nil) {
@@ -72,6 +75,13 @@ extension ViewState {
 		}
 		
 		guard !Task.isCancelled else { return }
+		replaceCurrentView(with: view)
+		
+		// They're below the tracks, which don't wait for them
+		guard let otherVersions = await otherVersions, !Task.isCancelled else { return }
+		view.albums = otherVersions
+		cache.albumOtherVersions[album.id] = otherVersions
+		cache.didStore(.album(album.id))
 		replaceCurrentView(with: view)
 	}
 }

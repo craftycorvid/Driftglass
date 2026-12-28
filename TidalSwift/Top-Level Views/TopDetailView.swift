@@ -434,6 +434,8 @@ private struct PageView: View {
 							.id(viewState.stack.last?.artist?.id)
 					} else if viewType == .album {
 						AlbumView(session: session, player: player)
+							// Another version of the album starts at the top
+							.id(viewState.stack.last?.album?.id)
 					} else if viewType == .playlist {
 						PlaylistView(session: session, player: player)
 					} else if viewType == .mix {

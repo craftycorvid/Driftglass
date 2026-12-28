@@ -86,7 +86,7 @@ nonisolated struct TidalSwiftView: Codable, Equatable, Identifiable {
 	var searchResponse: SearchResponse?
 	var mixes: [MixesItem]?
 	var artists: [Artist]?
-	var albums: [Album]?
+	var albums: [Album]?				// For an album, its other versions
 	var albumsEpsAndSingles: [Album]?	// Artist EPS & Singles
 	var albumsLive: [Album]?			// Artist Live Albums
 	var albumsCompilations: [Album]?	// Artist Compilations

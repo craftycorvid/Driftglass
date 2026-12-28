@@ -31,6 +31,12 @@ struct AlbumView: View {
 					header(album)
 					TrackList(tracks: tracks, showCover: false, showAlbumTrackNumber: true,
 							  showArtist: true, showAlbum: false, playlist: nil, source: .album(album.id), session: session, player: player)
+					if let otherVersions = viewState.stack.last?.albums, !otherVersions.isEmpty {
+						CardShelfSection(title: "Other Versions", items: otherVersions) { version in
+							AlbumGridItem(album: version, showArtists: false, showReleaseDate: true, session: session, player: player)
+						}
+						.padding(.top, 28)
+					}
 				}
 				.padding(.bottom, PAGEPADDING)
 			}
