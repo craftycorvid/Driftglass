@@ -19,6 +19,13 @@ extension URL {
 	}
 }
 
+extension Album {
+	/// Tidal leaves out the URL in the lists of its pages
+	var shareUrl: URL? {
+		(url ?? URL(string: "http://www.tidal.com/album/\(id)"))?.tidalShareUrl
+	}
+}
+
 extension ViewState {
 	/// The URL the Share button of the current view copies, if it has one
 	var currentShareUrl: URL? {
@@ -26,7 +33,7 @@ extension ViewState {
 		case .artist:
 			stack.last?.artist?.url?.tidalShareUrl
 		case .album:
-			stack.last?.album?.url?.tidalShareUrl
+			stack.last?.album?.shareUrl
 		case .playlist:
 			stack.last?.playlist?.url.tidalShareUrl
 		default:

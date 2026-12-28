@@ -84,8 +84,8 @@ struct AlbumView: View {
 				viewState.show(.albumCredits(album))
 			}
 			.help("Credits")
-			if let url = album.url {
-				ShareLink(item: url.tidalShareUrl, preview: SharePreview(album.title))
+			if let url = album.shareUrl {
+				ShareLink(item: url, preview: SharePreview(album.title))
 					.help("Share")
 			}
 		}
