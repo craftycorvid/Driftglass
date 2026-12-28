@@ -107,7 +107,8 @@ nonisolated struct TidalSwiftView: Codable, Equatable, Identifiable {
 			lhs.mix == rhs.mix && lhs.loadingState == rhs.loadingState &&
 			lhs.searchResponse == rhs.searchResponse && lhs.mixes == rhs.mixes &&
 			lhs.artists == rhs.artists && lhs.albums == rhs.albums &&
-			lhs.albumsLive == rhs.albumsLive && lhs.albumsCompilations == rhs.albumsCompilations &&
+			lhs.albumsEpsAndSingles == rhs.albumsEpsAndSingles && lhs.albumsLive == rhs.albumsLive &&
+			lhs.albumsCompilations == rhs.albumsCompilations && lhs.albumsAppearances == rhs.albumsAppearances &&
 			lhs.playlists == rhs.playlists && lhs.tracks == rhs.tracks &&
 			lhs.videos == rhs.videos && lhs.playlistItems == rhs.playlistItems
 	}

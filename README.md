@@ -16,7 +16,7 @@ It supports all major features of the official Tidal app, including Hi-Res and D
   <img src="README.assets/LiquidGlass.png" alt="Albums in the collection with the queue open">
 </picture>
 
-The app is built on [TidalSwiftLib](https://github.com/melgu/TidalSwiftLib), Melvin's Swift library for the Tidal API. For now, it uses [a fork](https://github.com/craftycorvid/TidalSwiftLib) with a few additions for the home and artist pages and for reporting plays.
+The app is built on [TidalSwiftLib](https://github.com/melgu/TidalSwiftLib), Melvin's Swift library for the Tidal API. For now, it uses [a fork](https://github.com/craftycorvid/TidalSwiftLib) with a few additions for the home, artist and album pages and for reporting plays.
 
 Melvin also makes [TidalSwiftCLI](https://github.com/melgu/TidalSwiftCLI), a `tidal` command line tool and MCP server for macOS and Linux.
 

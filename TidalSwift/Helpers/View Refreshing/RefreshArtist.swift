@@ -69,69 +69,80 @@ extension ViewState {
 		}
 		
 		async let tracks = session.artistTopTracks(artistId: artist.id, limit: 30, offset: 0)
-		async let albums = session.artistAlbums(artistId: artist.id)
-		async let epsAndSingles = session.artistAlbums(artistId: artist.id, filter: .epsAndSingles)
-		async let appearances = session.artistAlbums(artistId: artist.id, filter: .appearances)
+		async let ownAlbums = ownAlbums(artistId: artist.id)
+		async let epsAndSingles = epsAndSingles(artistId: artist.id)
+		async let appearances = appearances(artistId: artist.id)
 		async let videos = session.artistVideos(artistId: artist.id)
-		async let liveAlbums = session.artistLiveAlbums(artistId: artist.id)
-		async let compilations = session.artistCompilations(artistId: artist.id)
 		async let playlists = session.artistPlaylists(artistId: artist.id)
 		async let fansAlsoLike = fansAlsoLike(artistId: artist.id)
 		
-		view.tracks = await tracks
-		view.albumsEpsAndSingles = await epsAndSingles
-		view.albumsAppearances = await appearances
-		view.videos = await videos
-		view.playlists = await playlists
-		view.artists = await fansAlsoLike
+		let (loadedTracks, loadedAlbums, loadedVideos) = await (tracks, ownAlbums, videos)
+		// What couldn't be loaded stays as it was in the cache
+		view.tracks = loadedTracks ?? view.tracks
+		view.albums = loadedAlbums?.albums ?? view.albums
+		view.albumsLive = loadedAlbums?.live ?? view.albumsLive
+		view.albumsCompilations = loadedAlbums?.compilations ?? view.albumsCompilations
+		view.videos = loadedVideos ?? view.videos
+		view.albumsEpsAndSingles = await epsAndSingles ?? view.albumsEpsAndSingles
+		view.playlists = await playlists ?? view.playlists
+		view.artists = await fansAlsoLike ?? view.artists
 		
-		// Without Tidal's lists, they stay among the albums
-		let allAlbums = await albums
-		let live = allAlbums?.versions(of: await liveAlbums ?? []) ?? []
-		let compiled = allAlbums?.versions(of: await compilations ?? []) ?? []
-		let sorted = Set((live + compiled).map(\.id))
-		view.albumsLive = live
-		view.albumsCompilations = compiled
-		view.albums = allAlbums?.filter { !sorted.contains($0.id) }
+		// Hundreds of appearances take a few seconds, and they're at the end of the page
+		guard !Task.isCancelled else { return }
+		replaceCurrentView(with: view)
+		view.albumsAppearances = await appearances ?? view.albumsAppearances
 		
 		guard !Task.isCancelled else { return }
-		if view.tracks != nil && view.albums != nil && view.videos != nil {
+		if loadedTracks != nil && loadedAlbums != nil && loadedVideos != nil {
 			view.loadingState = .successful
 			cache.artistTopTracks[artist.id] = view.tracks
 			cache.artistAlbums[artist.id] = view.albums
+			cache.artistAlbumsEpsAndSingles[artist.id] = view.albumsEpsAndSingles
 			cache.artistAlbumsLive[artist.id] = view.albumsLive
 			cache.artistAlbumsCompilations[artist.id] = view.albumsCompilations
-			// These may have failed to load, which shouldn't clear them from the cache
-			if let albumsEpsAndSingles = view.albumsEpsAndSingles {
-				cache.artistAlbumsEpsAndSingles[artist.id] = albumsEpsAndSingles
-			}
-			if let albumsAppearances = view.albumsAppearances {
-				cache.artistAlbumsAppearances[artist.id] = albumsAppearances
-			}
-			if let playlists = view.playlists {
-				cache.artistPlaylists[artist.id] = playlists
-			}
-			if let artists = view.artists {
-				cache.artistFansAlsoLike[artist.id] = artists
-			}
+			cache.artistAlbumsAppearances[artist.id] = view.albumsAppearances
+			cache.artistPlaylists[artist.id] = view.playlists
+			cache.artistFansAlsoLike[artist.id] = view.artists
 			cache.artistVideos[artist.id] = view.videos
 			cache.didStore(.artist(artist.id))
 		} else {
-			view.tracks = view.tracks ?? cache.artistTopTracks[artist.id]
-			if view.albums == nil {
-				view.albums = cache.artistAlbums[artist.id]
-				// Sorted out of the albums, so they're missing as well
-				view.albumsLive = cache.artistAlbumsLive[artist.id]
-				view.albumsCompilations = cache.artistAlbumsCompilations[artist.id]
-			}
-			view.albumsEpsAndSingles = view.albumsEpsAndSingles ?? cache.artistAlbumsEpsAndSingles[artist.id]
-			view.albumsAppearances = view.albumsAppearances ?? cache.artistAlbumsAppearances[artist.id]
-			view.playlists = view.playlists ?? cache.artistPlaylists[artist.id]
-			view.artists = view.artists ?? cache.artistFansAlsoLike[artist.id]
-			view.videos = view.videos ?? cache.artistVideos[artist.id]
 			view.loadingState = .error
 		}
 		replaceCurrentView(with: view)
+	}
+	
+	// Tidal's lists for the artist's page have one version of each release, usually the explicit one in the best quality. The album's page leads to the others.
+	// If they can't be loaded, there are older lists with all versions.
+	
+	private func ownAlbums(artistId: Int) async -> (albums: [Album], live: [Album], compilations: [Album])? {
+		async let pageAlbums = session.artistPageAlbums(artistId: artistId)
+		async let pageLive = session.artistLiveAlbums(artistId: artistId)
+		async let pageCompilations = session.artistCompilations(artistId: artistId)
+		let (albums, live, compilations) = await (pageAlbums, pageLive, pageCompilations)
+		if let albums, let live, let compilations {
+			return (albums, live, compilations)
+		}
+		
+		// The older list has them all in one. What can't be sorted stays among the albums.
+		guard let allAlbums = await session.artistAlbums(artistId: artistId) else { return nil }
+		let allLive = allAlbums.versions(of: live ?? [])
+		let allCompilations = allAlbums.versions(of: compilations ?? [])
+		let sorted = Set((allLive + allCompilations).map(\.id))
+		return (allAlbums.filter { !sorted.contains($0.id) }, allLive, allCompilations)
+	}
+	
+	private func epsAndSingles(artistId: Int) async -> [Album]? {
+		if let albums = await session.artistPageEpsAndSingles(artistId: artistId) {
+			return albums
+		}
+		return await session.artistAlbums(artistId: artistId, filter: .epsAndSingles)
+	}
+	
+	private func appearances(artistId: Int) async -> [Album]? {
+		if let albums = await session.artistPageAppearances(artistId: artistId) {
+			return albums
+		}
+		return await session.artistAlbums(artistId: artistId, filter: .appearances)
 	}
 	
 	/// Falls back to an older list of Tidal, which has other artists
