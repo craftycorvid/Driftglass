@@ -62,7 +62,6 @@ private struct SidebarView: View {
 			Section {
 				Label("Home", systemImage: "house").tag(ViewType.home)
 				Label("New Releases", systemImage: "sparkles").tag(ViewType.newReleases)
-				Label("My Mixes", systemImage: "square.stack.3d.up").tag(ViewType.myMixes)
 			}
 			Section {
 				Label("Playlists", systemImage: "music.note.list").tag(ViewType.favoritePlaylists)
@@ -400,8 +399,6 @@ private struct PageView: View {
 						HomeView(session: session, player: player)
 					} else if viewType == .newReleases {
 						NewReleases(session: session, player: player)
-					} else if viewType == .myMixes {
-						MyMixes(session: session, player: player)
 					}
 					
 					// Favorites

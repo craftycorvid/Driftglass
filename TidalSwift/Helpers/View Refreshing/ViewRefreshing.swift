@@ -25,8 +25,6 @@ extension ViewState {
 			home()
 		case .newReleases:
 			newReleases()
-		case .myMixes:
-			myMixes()
 		
 		case .favoriteArtists:
 			favoriteArtists()

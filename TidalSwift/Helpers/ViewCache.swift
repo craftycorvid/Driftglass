@@ -25,7 +25,6 @@ nonisolated struct ViewCache: Codable {
 	private(set) var pages: [Page] = []
 	
 	var newReleases: [Album]?
-	var mixes: [MixesItem]?
 	
 	var favoriteArtists: [Artist]?
 	var favoriteAlbums: [Album]?

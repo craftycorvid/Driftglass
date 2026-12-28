@@ -397,16 +397,17 @@ final class TidalSwiftAppModel {
 		
 		viewState.newReleasesIncludeEps = UserDefaults.standard.bool(forKey: "NewReleasesIncludeEps")
 		
-		if let data = UserDefaults.standard.data(forKey: "ViewStateHistory") {
-			if let tempHistory = try? JSONDecoder().decode([TidalSwiftView].self, from: data) {
-				viewState.history = tempHistory
-			}
-		}
 		let tempMaxHistoryItems = UserDefaults.standard.integer(forKey: "ViewStateHistoryMaxItems")
 		if tempMaxHistoryItems != 0 {
 			viewState.maxHistoryItems = tempMaxHistoryItems
 		} else {
 			viewState.maxHistoryItems = 100
+		}
+		if let data = UserDefaults.standard.data(forKey: "ViewStateHistory") {
+			if let tempHistory = try? JSONDecoder().decode([TidalSwiftView].self, from: data) {
+				// A page of an older version can have become one that's in the history already
+				tempHistory.forEach(viewState.addToHistory)
+			}
 		}
 	}
 	

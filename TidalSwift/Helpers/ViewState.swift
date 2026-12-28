@@ -17,7 +17,6 @@ nonisolated enum ViewType: String, Codable {
 	
 	case home = "Home"
 	case newReleases = "New Releases"
-	case myMixes = "My Mixes"
 	
 	case favoriteArtists = "Favorite Artists"
 	case favoriteAlbums = "Favorite Albums"
@@ -35,6 +34,19 @@ nonisolated enum ViewType: String, Codable {
 	case playlist = "Playlist"
 	case playlistFolder = "Playlist Folder"
 	case mix = "Mix"
+	
+	init(from decoder: Decoder) throws {
+		let container = try decoder.singleValueContainer()
+		let name = try container.decode(String.self)
+		if let viewType = ViewType(rawValue: name) {
+			self = viewType
+		} else if name == "My Mixes" {
+			// Older versions had a page for them, now they're only on the home page
+			self = .home
+		} else {
+			throw DecodingError.dataCorruptedError(in: container, debugDescription: "Unknown view type \(name)")
+		}
+	}
 	
 	/// The name shown for the page. The raw value is part of the saved history, so it has to stay the same.
 	var title: String {
@@ -84,7 +96,6 @@ nonisolated struct TidalSwiftView: Codable, Equatable, Identifiable {
 	var loadingState: LoadingState = .loading
 	
 	var searchResponse: SearchResponse?
-	var mixes: [MixesItem]?
 	var artists: [Artist]?				// For an album, the related ones
 	var albums: [Album]?				// For an album, its other versions
 	var albumsEpsAndSingles: [Album]?	// Artist EPS & Singles
@@ -107,7 +118,7 @@ nonisolated struct TidalSwiftView: Codable, Equatable, Identifiable {
 			lhs.album == rhs.album && lhs.playlist == rhs.playlist &&
 			lhs.folder == rhs.folder && lhs.folderItems == rhs.folderItems &&
 			lhs.mix == rhs.mix && lhs.loadingState == rhs.loadingState &&
-			lhs.searchResponse == rhs.searchResponse && lhs.mixes == rhs.mixes &&
+			lhs.searchResponse == rhs.searchResponse &&
 			lhs.artists == rhs.artists && lhs.albums == rhs.albums &&
 			lhs.albumsEpsAndSingles == rhs.albumsEpsAndSingles && lhs.albumsLive == rhs.albumsLive &&
 			lhs.albumsCompilations == rhs.albumsCompilations && lhs.albumsAppearances == rhs.albumsAppearances &&
@@ -128,7 +139,7 @@ nonisolated struct TidalSwiftView: Codable, Equatable, Identifiable {
 	}
 	
 	func isBase() -> Bool {
-		viewType == .home || viewType == .newReleases || viewType == .myMixes ||
+		viewType == .home || viewType == .newReleases ||
 			viewType == .favoriteArtists || viewType == .favoriteAlbums ||
 			viewType == .favoritePlaylists || viewType == .favoriteTracks ||
 			viewType == .favoriteVideos || viewType == .offlineAlbums ||
