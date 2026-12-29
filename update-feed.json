@@ -2,6 +2,20 @@
 	"url": "https://github.com/craftycorvid/Driftglass/releases",
 	"items": [
 		{
+			"title": "Driftglass 1.4.1",
+			"text": "Fixes from TidalSwift 1.3.8\n- The media keys no longer crash the app when the queue is empty.\n- Removing a song from the queue no longer changes which one is the current song.\n- Removing the only song in the queue stops playback, instead of continuing with the next song you add.\n- Unavailable songs no longer clear the queue too early or get requested over and over, and are skipped while a song repeats.\n- Starting a song within an album no longer adds the album's first song to the playback history.\n- Albums without any stored songs are no longer marked as available offline.",
+			"minOSVersion": {
+				"majorVersion": 14,
+				"minorVersion": 0,
+				"patchVersion": 0
+			},
+			"build": "8",
+			"infoUrl": "https://github.com/craftycorvid/Driftglass/releases/tag/1.4.1-8",
+			"date": 820247862.7922921,
+			"version": "1.4.1",
+			"downloadUrl": "https://github.com/craftycorvid/Driftglass/releases/download/1.4.1-8/Driftglass.zip"
+		},
+		{
 			"title": "Driftglass 1.4.0",
 			"text": "New\n- Feed shows the latest releases of the artists in your collection, like in Tidal's own apps. It replaces New Releases.\n- Album pages list other versions of the album, more albums by the artist, related albums and related artists.\n- Going back shows a page the way you left it, with the same sections opened and, on macOS 15 or later, at the same scroll position.\n\nImprovements\n- Artist pages show each release once instead of a copy for every audio quality.\n- The badge for Max quality is gold.\n- My Mixes is no longer a separate page, as Home has the same mixes.\n\nFixes\n- The app keeps the audio quality you choose. Before, it was back on High after every restart, so please choose yours once more under Control › Audio Quality.\n- Albums that Tidal lists without a link can be shared.",
 			"minOSVersion": {
