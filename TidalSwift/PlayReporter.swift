@@ -12,7 +12,7 @@ private let logger = Logger(category: "PlayReporter")
 /// Tells Tidal what was played, so it shows up in Recently played on all devices and counts for recommendations.
 /// Plays without a connection are stored and reported later.
 @Observable
-final class PlayReporter {
+final class PlayReporter: PlayReporting {
 	private static let isEnabledKey = "reportsPlays"
 	private static let unreportedPlaysKey = "UnreportedPlays"
 	/// Enough for days of listening without a connection
@@ -51,14 +51,12 @@ final class PlayReporter {
 	
 	// MARK: Current Track
 	
-	/// The player has a new track, which doesn't have to play yet
 	func start(track: Track, stream: AudioStream, source: PlaySource?) {
 		stop()
 		guard isEnabled else { return }
 		tracker = PlayTracker(track: track, stream: stream, source: source)
 	}
 	
-	/// The player started or stopped, also to buffer
 	func update(isPlaying: Bool) {
 		if isPlaying {
 			tracker?.resume()
@@ -71,7 +69,6 @@ final class PlayReporter {
 		tracker?.seek(to: seconds)
 	}
 	
-	/// The track ended. Playing it again is another play.
 	func finish() {
 		guard let play = tracker?.finish() else { return }
 		unreportedPlays = (unreportedPlays + [play]).suffix(Self.maximumUnreportedPlays)
@@ -80,7 +77,6 @@ final class PlayReporter {
 		}
 	}
 	
-	/// Another track follows, or none
 	func stop() {
 		finish()
 		tracker = nil

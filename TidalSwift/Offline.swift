@@ -16,200 +16,6 @@ private func displayError(title: String, content: String) {
 	logger.error("\(title). \(content)")
 }
 
-// MARK: DB
-
-/// Observable, so views showing whether something is offline update when it changes
-@Observable
-public final class OfflineDB {
-	/// All tracks needed offline. Derived from the favorites, albums and playlists instead of stored,
-	/// so a track is kept exactly as long as one of them still contains it.
-	private(set) var tracks: Set<Track> = []
-	
-	private func updateTracks() {
-		let albumTracks = albums.flatMap { self.albumTracks[$0] ?? [] }
-		let playlistTracks = playlists.flatMap { (self.playlistItems[$0] ?? []).compactMap(\.track) }
-		tracks = Set((favoriteTracks + albumTracks + playlistTracks).filter(\.isPlayable))
-	}
-	
-	/// All videos needed offline: the ones added on their own, then the ones of offline playlists
-	var allVideos: [Video] {
-		var seen = Set<Int>()
-		let playlistVideos = playlists.flatMap { (playlistItems[$0] ?? []).compactMap(\.video) }
-		return (videos + playlistVideos).filter { seen.insert($0.id).inserted }
-	}
-	
-	/// Whether nothing was made available offline
-	var isEmpty: Bool {
-		favoriteTracks.isEmpty && albums.isEmpty && playlists.isEmpty && videos.isEmpty
-	}
-	
-	private(set) var favoriteTracks: [Track] = [] { // Used for Favorites
-		didSet {
-			updateTracks()
-			save()
-		}
-	}
-	fileprivate func setFavoriteTracks(to tracks: [Track]) {
-		favoriteTracks = tracks
-	}
-	
-	fileprivate var albums: [Album] = [] {
-		didSet {
-			updateTracks()
-			save()
-		}
-	}
-	fileprivate func add(_ album: Album) {
-		albums.append(album)
-	}
-	fileprivate func remove(_ album: Album) {
-		albums.removeAll(where: { $0 == album })
-	}
-	
-	fileprivate var albumTracks: [Album: [Track]] = [:] {
-		didSet {
-			updateTracks()
-			save()
-		}
-	}
-	fileprivate func setTracks(for album: Album, to tracks: [Track]?) {
-		albumTracks[album] = tracks
-	}
-	
-	fileprivate var playlists: [Playlist] = [] {
-		didSet {
-			updateTracks()
-			save()
-		}
-	}
-	fileprivate func add(_ playlist: Playlist) {
-		playlists.append(playlist)
-	}
-	fileprivate func remove(_ playlist: Playlist) {
-		playlists.removeAll(where: { $0 == playlist })
-	}
-	
-	fileprivate var playlistItems: [Playlist: [PlaylistItem]] = [:] {
-		didSet {
-			updateTracks()
-			save()
-		}
-	}
-	fileprivate func setItems(for playlist: Playlist, to items: [PlaylistItem]?) {
-		playlistItems[playlist] = items
-	}
-	
-	/// Added on their own, not as part of a playlist
-	fileprivate var videos: [Video] = [] {
-		didSet {
-			save()
-		}
-	}
-	fileprivate func add(_ video: Video) {
-		videos.append(video)
-	}
-	fileprivate func remove(_ video: Video) {
-		videos.removeAll(where: { $0 == video })
-	}
-	
-	init() {
-		// Counters used before tracks were derived, which could drift and keep files forever
-		UserDefaults.standard.removeObject(forKey: "OfflineDB:Tracks")
-		
-		if let data = UserDefaults.standard.data(forKey: "OfflineDB:FavoriteTracks") {
-			if let temp = try? JSONDecoder().decode([Track].self, from: data) {
-				self.favoriteTracks = temp
-			} else {
-				self.favoriteTracks = []
-			}
-		}
-		if let data = UserDefaults.standard.data(forKey: "OfflineDB:Albums") {
-			if let temp = try? JSONDecoder().decode([Album].self, from: data) {
-				self.albums = temp
-			} else {
-				self.albums = []
-			}
-		}
-		if let data = UserDefaults.standard.data(forKey: "OfflineDB:AlbumTracks") {
-			if let temp = try? JSONDecoder().decode([Album: [Track]].self, from: data) {
-				self.albumTracks = temp
-			} else {
-				self.albumTracks = [:]
-			}
-		}
-		if let data = UserDefaults.standard.data(forKey: "OfflineDB:Playlists") {
-			if let temp = try? JSONDecoder().decode([Playlist].self, from: data) {
-				self.playlists = temp
-			} else {
-				self.playlists = []
-			}
-		}
-		if let data = UserDefaults.standard.data(forKey: "OfflineDB:PlaylistItems") {
-			if let temp = try? JSONDecoder().decode([Playlist: [PlaylistItem]].self, from: data) {
-				self.playlistItems = temp
-			} else {
-				self.playlistItems = [:]
-			}
-		} else if let data = UserDefaults.standard.data(forKey: "OfflineDB:PlaylistTracks"), let temp = try? JSONDecoder().decode([Playlist: [Track]].self, from: data) {
-			// Stored before playlists kept their videos. The next sync replaces the tracks Tidal had in place of the videos.
-			self.playlistItems = temp.mapValues { $0.map(PlaylistItem.track) }
-		}
-		UserDefaults.standard.removeObject(forKey: "OfflineDB:PlaylistTracks")
-		if let data = UserDefaults.standard.data(forKey: "OfflineDB:Videos") {
-			if let temp = try? JSONDecoder().decode([Video].self, from: data) {
-				self.videos = temp
-			} else {
-				self.videos = []
-			}
-		}
-		
-		// Removals used to leave these behind
-		let albums = self.albums
-		let playlists = self.playlists
-		self.albumTracks = self.albumTracks.filter { albums.contains($0.key) }
-		self.playlistItems = self.playlistItems.filter { playlists.contains($0.key) }
-		
-		updateTracks()
-		didLoad = true
-		save()
-	}
-	
-	fileprivate func clear() {
-		favoriteTracks = []
-		albums = []
-		albumTracks = [:]
-		playlists = []
-		playlistItems = [:]
-		videos = []
-	}
-	
-	/// With `@Observable`, setting a property in `init` calls its `didSet` as well.
-	/// Saving there would replace everything that isn't loaded yet with nothing, and the next sync would delete its files.
-	@ObservationIgnored private var didLoad = false
-	
-	private func save() {
-		guard didLoad else { return }
-		
-		let favoriteTracksData = try? JSONEncoder().encode(favoriteTracks)
-		UserDefaults.standard.set(favoriteTracksData, forKey: "OfflineDB:FavoriteTracks")
-		
-		let albumsData = try? JSONEncoder().encode(albums)
-		UserDefaults.standard.set(albumsData, forKey: "OfflineDB:Albums")
-		
-		let albumTracksData = try? JSONEncoder().encode(albumTracks)
-		UserDefaults.standard.set(albumTracksData, forKey: "OfflineDB:AlbumTracks")
-		
-		let playlistsData = try? JSONEncoder().encode(playlists)
-		UserDefaults.standard.set(playlistsData, forKey: "OfflineDB:Playlists")
-		
-		let playlistItemsData = try? JSONEncoder().encode(playlistItems)
-		UserDefaults.standard.set(playlistItemsData, forKey: "OfflineDB:PlaylistItems")
-		
-		let videosData = try? JSONEncoder().encode(videos)
-		UserDefaults.standard.set(videosData, forKey: "OfflineDB:Videos")
-	}
-}
-
 // MARK: - Offline
 
 /// Observable only to be injected into the environment, views observe the DB
@@ -231,19 +37,6 @@ public final class Offline {
 	/// Downloads use the offline settings and go to the Downloads folder, the only one the sandbox allows writing to
 	public var downloadOptions: DownloadOptions {
 		DownloadOptions(audioQuality: audioQuality, preferDolbyAtmos: preferDolbyAtmos, destination: .downloadsDirectory)
-	}
-	
-	/// Dolby Atmos files are named "<track ID>.atmos.m4a", stereo files "<track ID>.<audio quality>.<extension>"
-	private let dolbyAtmosFileMarker = "atmos"
-	
-	/// What a file on disk holds. The quality is nil for m4a files stored before it was part of the name.
-	private enum FileVariant: Equatable {
-		case dolbyAtmos
-		case stereo(AudioQuality?)
-		
-		var audioQuality: AudioQuality? {
-			if case .stereo(let audioQuality) = self { audioQuality } else { nil }
-		}
 	}
 	
 	@ObservationIgnored private let db = OfflineDB()
@@ -286,9 +79,9 @@ public final class Offline {
 			return nil
 		}
 		// An older variant can be left over, e.g. when removing it after a download failed
-		let wantedVariant = wantedVariant(of: track)
-		let url = files.first(where: { variant(of: $0, track: track) == wantedVariant }) ?? files[0]
-		let variant = variant(of: url, track: track)
+		let wantedVariant = OfflineTrackVariant(wantedFor: track, audioQuality: audioQuality, preferDolbyAtmos: preferDolbyAtmos)
+		let url = files.first(where: { OfflineTrackVariant(of: $0, track: track) == wantedVariant }) ?? files[0]
+		let variant = OfflineTrackVariant(of: url, track: track)
 		return AudioStream(url: url, pathExtension: url.pathExtension, isDolbyAtmos: variant == .dolbyAtmos, audioQuality: variant.audioQuality)
 	}
 	
@@ -304,31 +97,6 @@ public final class Offline {
 		guard preferDolbyAtmos != self.preferDolbyAtmos else { return }
 		self.preferDolbyAtmos = preferDolbyAtmos
 		asyncSync()
-	}
-	
-	/// Same choice as streaming, so offline playback sounds the same
-	private func wantedVariant(of track: Track) -> FileVariant {
-		if track.hasDolbyAtmos && (preferDolbyAtmos || !track.hasStereo) {
-			return .dolbyAtmos
-		}
-		return .stereo(audioQuality)
-	}
-	
-	private func variant(of url: URL, track: Track) -> FileVariant {
-		let marker = url.deletingPathExtension().pathExtension
-		// Atmos-only tracks were stored without the marker before, but can't be anything else
-		if marker == dolbyAtmosFileMarker || (track.hasDolbyAtmos && !track.hasStereo) {
-			return .dolbyAtmos
-		}
-		if let audioQuality = AudioQuality(rawValue: marker.uppercased()) {
-			return .stereo(audioQuality)
-		}
-		// Only lossless comes as FLAC
-		return .stereo(url.pathExtension == "flac" ? .high : nil)
-	}
-	
-	private func variant(of stream: AudioStream) -> FileVariant {
-		stream.isDolbyAtmos ? .dolbyAtmos : .stereo(audioQuality)
 	}
 	
 	// The following always show the goal state (planned), i.e., after all downloads have finished
@@ -363,7 +131,7 @@ public final class Offline {
 	
 	// Actual state
 	
-	/// Files on disk by track ID, whatever their extension, so files stay usable after the offline quality changes
+	/// Files on disk by track ID
 	private func localFilesByTrackId() -> [Int: [URL]]? {
 		do {
 			guard let path = buildPath(parentFolder: nil, name: mainPath, pathExtension: nil) else {
@@ -371,13 +139,7 @@ public final class Offline {
 				return nil
 			}
 			let directoryContents = try FileManager.default.contentsOfDirectory(at: path, includingPropertiesForKeys: nil, options: [])
-			var files: [Int: [URL]] = [:]
-			for url in directoryContents {
-				if let idString = url.lastPathComponent.split(separator: ".").first, let id = Int(idString) {
-					files[id, default: []].append(url)
-				}
-			}
-			return files
+			return OfflineTrackSyncPlan.filesByTrackId(directoryContents)
 		} catch {
 			displayError(title: "Offline: Couldn't load Track IDs from Disk", content: error.localizedDescription)
 			return nil
@@ -407,13 +169,7 @@ public final class Offline {
 		}
 		do {
 			let directoryContents = try FileManager.default.contentsOfDirectory(at: path, includingPropertiesForKeys: nil, options: [])
-			var files: [Int: URL] = [:]
-			for url in directoryContents where url.pathExtension == "mp4" {
-				if let id = Int(url.deletingPathExtension().lastPathComponent) {
-					files[id] = url
-				}
-			}
-			return files
+			return OfflineVideoSyncPlan.filesByVideoId(directoryContents)
 		} catch {
 			displayError(title: "Offline: Couldn't load Video IDs from Disk", content: error.localizedDescription)
 			return nil
@@ -451,38 +207,15 @@ public final class Offline {
 			syncRunning = false
 			return
 		}
-		let localTracksIds = Array(localFiles.keys)
 		logger.debug("DB IDs: \(dbTracks.map { $0.id })")
-		logger.debug("Track IDs: \(localTracksIds)")
+		logger.debug("Track IDs: \(Array(localFiles.keys))")
 		
 		// Diff
-		var toRemove: [Int] = []
-		for trackId in localTracksIds {
-			if !dbTracks.contains(where: { $0.id == trackId }) {
-				toRemove.append(trackId)
-			}
-		}
-		
-		var toAdd: [Track] = []
-		var leftoverFiles: [URL] = []
-		for track in dbTracks {
-			if let files = localFiles[track.id] {
-				// Replace the file once the offline quality or Dolby Atmos preference changed
-				let wantedVariant = wantedVariant(of: track)
-				if let wantedFile = files.first(where: { variant(of: $0, track: track) == wantedVariant }) {
-					// Other variants remain when removing them after a download failed
-					leftoverFiles += files.filter { $0 != wantedFile }
-				} else {
-					toAdd.append(track)
-				}
-			} else {
-				toAdd.append(track)
-			}
-		}
+		let plan = OfflineTrackSyncPlan(tracks: dbTracks, files: localFiles, audioQuality: audioQuality, preferDolbyAtmos: preferDolbyAtmos)
 		
 		// Do
-		if !toRemove.isEmpty {
-			for trackId in toRemove {
+		if !plan.toRemove.isEmpty {
+			for trackId in plan.toRemove {
 				logger.debug("Removing \(trackId)")
 				do {
 					guard let files = localFiles[trackId], !files.isEmpty else {
@@ -501,7 +234,7 @@ public final class Offline {
 			uiRefreshFunc()
 		}
 		
-		for file in leftoverFiles {
+		for file in plan.leftoverFiles {
 			logger.debug("Removing leftover file \(file.lastPathComponent)")
 			do {
 				try FileManager.default.removeItem(at: file)
@@ -510,8 +243,8 @@ public final class Offline {
 			}
 		}
 		
-		for (index, track) in toAdd.enumerated() {
-			task.track = DownloadTask.Step(title: track.title, index: index + 1, count: toAdd.count)
+		for (index, track) in plan.toDownload.enumerated() {
+			task.track = DownloadTask.Step(title: track.title, index: index + 1, count: plan.toDownload.count)
 			logger.debug("Downloading \(track.title)")
 			let existingFiles = localFiles[track.id] ?? []
 			guard let stream = await track.audioStream(session: session, audioQuality: audioQuality, preferDolbyAtmos: preferDolbyAtmos) else {
@@ -523,14 +256,13 @@ public final class Offline {
 				continue
 			}
 			// The Atmos stream can be unavailable, in which case the existing file can be what we'd download again
-			let streamVariant = variant(of: stream)
-			if existingFiles.contains(where: { variant(of: $0, track: track) == streamVariant }) {
+			let streamVariant = stream.isDolbyAtmos ? OfflineTrackVariant.dolbyAtmos : .stereo(audioQuality)
+			if existingFiles.contains(where: { OfflineTrackVariant(of: $0, track: track) == streamVariant }) {
 				logger.debug("Keeping existing file of \(track.title)")
 				continue
 			}
 			let pathExtension = stream.pathExtension
-			let marker = stream.isDolbyAtmos ? dolbyAtmosFileMarker : audioQuality.rawValue.lowercased()
-			let name = "\(track.id).\(marker)"
+			let name = OfflineTrackVariant.fileName(trackId: track.id, isDolbyAtmos: stream.isDolbyAtmos, audioQuality: audioQuality)
 			guard let path = buildPath(parentFolder: mainPath, name: name, pathExtension: pathExtension) else {
 				displayError(title: "Offline: Error while loading offline track", content: "Error while building path to: \(mainPath)/\(name).\(pathExtension)")
 				continue
@@ -572,10 +304,10 @@ public final class Offline {
 		guard let localFiles = localVideoFilesByVideoId() else {
 			return
 		}
-		let videos = db.allVideos
+		let plan = OfflineVideoSyncPlan(videos: db.allVideos, files: localFiles)
 		
-		for (videoId, file) in localFiles where !videos.contains(where: { $0.id == videoId }) {
-			logger.debug("Removing video \(videoId)")
+		for file in plan.toRemove {
+			logger.debug("Removing video \(file.lastPathComponent)")
 			do {
 				try FileManager.default.removeItem(at: file)
 			} catch {
@@ -583,9 +315,8 @@ public final class Offline {
 			}
 		}
 		
-		let toAdd = videos.filter { localFiles[$0.id] == nil }
-		for (index, video) in toAdd.enumerated() {
-			task.video = DownloadTask.Step(title: video.title, index: index + 1, count: toAdd.count)
+		for (index, video) in plan.toDownload.enumerated() {
+			task.video = DownloadTask.Step(title: video.title, index: index + 1, count: plan.toDownload.count)
 			task.progress = nil
 			logger.debug("Downloading video \(video.title)")
 			guard let url = await video.videoUrl(session: session) else {

@@ -119,6 +119,7 @@ final class TidalSwiftAppModel {
 	let offline: Offline
 	let favoritesState: FavoritesState
 	let player: Player
+	let playReporter: PlayReporter
 	var viewState: ViewState
 	var sortingState: SortingState
 	var playlistEditingValues = PlaylistEditingValues()
@@ -168,7 +169,14 @@ final class TidalSwiftAppModel {
 		let preferDolbyAtmos = UserDefaults.standard.bool(forKey: "preferDolbyAtmos")
 		// Older versions stored qualities that don't exist anymore
 		let audioQuality = UserDefaults.standard.string(forKey: "audioQuality").flatMap(AudioQuality.init) ?? .high
-		player = Player(session: session, offline: offline, audioQuality: audioQuality, preferDolbyAtmos: preferDolbyAtmos)
+		playReporter = PlayReporter(session: session)
+		player = Player(
+			source: LibraryPlayerSource(session: session, offline: offline),
+			nowPlaying: NowPlaying(session: session),
+			playReporter: playReporter,
+			audioQuality: audioQuality,
+			preferDolbyAtmos: preferDolbyAtmos
+		)
 		
 		// Older versions stored the cache there
 		UserDefaults.standard.removeObject(forKey: "ViewCache")
@@ -225,7 +233,7 @@ final class TidalSwiftAppModel {
 		
 		if loggedIn {
 			Task {
-				await player.playReporter.reportPlays()
+				await playReporter.reportPlays()
 			}
 		}
 	}
@@ -237,7 +245,7 @@ final class TidalSwiftAppModel {
 		saveTask?.cancel()
 		closeModals()
 		// Too late to report the current track, so that happens on the next launch
-		player.playReporter.stop()
+		playReporter.stop()
 		saveState()
 	}
 	
@@ -345,8 +353,7 @@ final class TidalSwiftAppModel {
 				player.playbackInfo.repeatState = codablePI.repeatState
 				player.playbackInfo.pauseAfter = codablePI.pauseAfter
 				
-				player.queueInfo.nonShuffledQueue = codablePI.nonShuffledQueue
-				player.queueInfo.queue = codablePI.queue
+				player.queueInfo.restore(queue: codablePI.queue, nonShuffledQueue: codablePI.nonShuffledQueue)
 				player.queueInfo.sources = codablePI.sources ?? [:]
 				player.queueInfo.history = codablePI.history
 				player.queueInfo.maxHistoryItems = codablePI.maxHistoryItems
@@ -774,7 +781,7 @@ final class TidalSwiftAppModel {
 		closeAllSecondaryWindows()
 		#endif
 		player.clearQueue()
-		player.playReporter.reset()
+		playReporter.reset()
 		sidePanel = nil
 		session.logout()
 		backgroundSaves = [:]
@@ -998,8 +1005,8 @@ private struct TidalSwiftCommands: Commands {
 				appModel.refreshAccessToken()
 			}
 			Toggle("Report Plays to Tidal", isOn: Binding(
-				get: { appModel.player.playReporter.isEnabled },
-				set: { appModel.player.playReporter.isEnabled = $0 }
+				get: { appModel.playReporter.isEnabled },
+				set: { appModel.playReporter.isEnabled = $0 }
 			))
 			// Only one login exists, so the other one can be added
 			if appModel.loginInfo.loginKinds.count == 1, let kind = appModel.loginInfo.loginKinds.first {

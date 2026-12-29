@@ -1,12 +1,12 @@
 #!/bin/zsh
-# Releases the macOS app: checks that it compiles for macOS, iOS and visionOS, asks for the release
-# notes in the editor, archives the app, has Apple notarize it, zips it, tags and pushes, creates the
-# GitHub release, adds the release to the update feed, updates the Homebrew cask and installs the app
-# to /Applications.
+# Releases the macOS app: checks that it compiles for macOS, iOS and visionOS, runs the tests, asks
+# for the release notes in the editor, archives the app, has Apple notarize it, zips it, tags and
+# pushes, creates the GitHub release, adds the release to the update feed, updates the Homebrew cask
+# and installs the app to /Applications.
 #
 # Usage: ./release.sh [--dry-run] [--prerelease] [--yes] [--notes <file>]
-#   --dry-run     Run the checks, builds, notes, archive and feed, show what would be published and
-#                 stop. Nothing is notarized, tagged, pushed, uploaded or installed.
+#   --dry-run     Run the checks, builds, tests, notes, archive and feed, show what would be
+#                 published and stop. Nothing is notarized, tagged, pushed, uploaded or installed.
 #   --prerelease  Mark the GitHub release as a pre-release.
 #   -y, --yes     Answer yes to every question: publish without asking, quit a running Driftglass
 #                 to install the new version, and reopen the editor when the notes are incomplete.
@@ -162,6 +162,15 @@ for platform in macOS 'iOS Simulator' 'visionOS Simulator'; do
 		fail "The build for $platform failed. Log: $log"
 	fi
 done
+
+# MARK: Testing
+
+step "Running the tests"
+log=$work/tests.log
+if ! xcodebuild test -project Driftglass.xcodeproj -scheme Driftglass -destination 'platform=macOS' >|$log 2>&1; then
+	grep -m 20 -E "error:|^Test case .* failed" $log || true
+	fail "The tests failed. Log: $log"
+fi
 
 # MARK: Release notes
 

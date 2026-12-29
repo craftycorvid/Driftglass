@@ -15,15 +15,14 @@ private let logger = Logger(category: "Player")
 
 @Observable
 class Player {
-	private let session: Session
-	private let offline: Offline
+	let source: PlayerSource
 	private var autoplayAfterAddNow: Bool
 	
 	private let avPlayer = AVPlayer()
 	public let playbackInfo = PlaybackInfo()
 	public let queueInfo = QueueInfo()
-	let playReporter: PlayReporter
-	@ObservationIgnored private let nowPlaying: NowPlaying
+	@ObservationIgnored private let nowPlaying: NowPlayingCenter
+	@ObservationIgnored private let playReporter: PlayReporting?
 	
 	@ObservationIgnored private var timeObserverToken: Any?
 	@ObservationIgnored private var lyricsTimeObserverToken: Any?
@@ -31,6 +30,7 @@ class Player {
 	@ObservationIgnored private var lyricsLineTimes: [Double] = []
 	
 	@ObservationIgnored private var previousValue: Float = 1.0
+	/// Tracks in a row that couldn't be loaded, to stop once the whole queue failed
 	@ObservationIgnored private var failedItems = 0
 	// Incremented on every item change, so outdated async loads can be discarded
 	@ObservationIgnored private var itemLoadID = 0
@@ -48,15 +48,14 @@ class Player {
 	private(set) var nextAudioQuality: AudioQuality
 	private(set) var preferDolbyAtmos: Bool
 	
-	init(session: Session, offline: Offline, audioQuality: AudioQuality, preferDolbyAtmos: Bool = false, autoplayAfterAddNow: Bool = true) {
-		self.session = session
-		self.offline = offline
+	init(source: PlayerSource, nowPlaying: NowPlayingCenter, playReporter: PlayReporting? = nil, audioQuality: AudioQuality, preferDolbyAtmos: Bool = false, autoplayAfterAddNow: Bool = true) {
+		self.source = source
 		self.currentAudioQuality = audioQuality
 		self.nextAudioQuality = audioQuality
 		self.preferDolbyAtmos = preferDolbyAtmos
 		self.autoplayAfterAddNow = autoplayAfterAddNow
-		self.playReporter = PlayReporter(session: session)
-		self.nowPlaying = NowPlaying(session: session)
+		self.nowPlaying = nowPlaying
+		self.playReporter = playReporter
 		
 		timeObserverToken = avPlayer.addPeriodicTimeObserver(forInterval: CMTime(seconds: 1, preferredTimescale: 1), queue: nil) { [weak self] _ in
 			if let self {
@@ -85,7 +84,7 @@ class Player {
 		playbackInfo.onVolumeChange = { [weak self] in self?.setVolume(to: $0) }
 		playbackInfo.onShuffleChange = { [weak self] in self?.shuffle(enabled: $0) }
 		
-		nowPlaying.register(NowPlaying.Commands(
+		nowPlaying.register(PlayerCommands(
 			play: { [weak self] in self?.play() },
 			pause: { [weak self] in self?.pause() },
 			togglePlay: { [weak self] in self?.togglePlay() },
@@ -169,8 +168,8 @@ class Player {
 	}
 	
 	func play(atIndex: Int) {
-		if queueInfo.queue.count > atIndex {
-			queueInfo.currentIndex = atIndex
+		if queueInfo.move(to: atIndex) {
+			failedItems = 0
 			avSetItem(from: queueInfo.queue[queueInfo.currentIndex])
 			play()
 		}
@@ -195,41 +194,25 @@ class Player {
 		seek(to: 0)
 	}
 	
-	#if canImport(AppKit)
-	/// Opens a video in a window of its own and pauses the music. Returns false if it can't be played.
-	@discardableResult
-	func play(video: Video) async -> Bool {
-		logger.debug("Play Video: \(video.title)")
-		guard let url = await offline.playbackUrl(for: video) else {
-			logger.error("No URL to play video \(video.id)")
-			return false
-		}
-		pause()
-		let controller = VideoPlayerController(videoUrl: url, volume: playbackInfo.volume)
-		controller.window?.title = "\(video.title) - \(video.artists.formArtistString())"
-		controller.showWindow(nil)
-		return true
-	}
-	#endif
-	
 	func previous() {
-		if avPlayer.currentTime().seconds >= 3 || queueInfo.currentIndex == 0 {
+		if avPlayer.currentTime().seconds >= 3 || !queueInfo.moveToPrevious() {
 			seek(toSeconds: 0)
-			if queueInfo.currentIndex == 0 && !queueInfo.queue[queueInfo.currentIndex].isPlayable {
-				logger.error("Not possible to stream \(self.queueInfo.queue[self.queueInfo.currentIndex].title)")
+			// Nothing is current in an empty queue, where the media keys work as well
+			if queueInfo.currentIndex == 0, let current = queueInfo.currentItem, !current.isPlayable {
+				logger.error("Not possible to stream \(current.title)")
 				pause()
 				next()
 			}
 			return
 		}
 		
-		queueInfo.currentIndex -= 1
-		if queueInfo.queue[queueInfo.currentIndex].isPlayable {
-//			print("previous(): \(playbackInfo.currentIndex) - \(playbackInfo.queue.count)")
-			avSetItem(from: queueInfo.queue[queueInfo.currentIndex])
-//			print("previous() done")
+		guard let current = queueInfo.currentItem else {
+			return
+		}
+		if current.isPlayable {
+			avSetItem(from: current)
 		} else {
-			logger.error("Not possible to stream \(self.queueInfo.queue[self.queueInfo.currentIndex].title)")
+			logger.error("Not possible to stream \(current.title)")
 			previous()
 		}
 	}
@@ -245,18 +228,15 @@ class Player {
 			}
 			return
 		}
-		
-		if queueInfo.currentIndex >= queueInfo.queue.count - 1 {
-//			print("next(): \(playbackInfo.currentIndex) Last - \(playbackInfo.queue.count)")
-			if playbackInfo.repeatState == .all {
-				queueInfo.currentIndex = 0
-			} else {
-				pause()
-				seek(to: 0)
-				return
-			}
-		} else {
-			queueInfo.currentIndex += 1
+		moveToNext()
+	}
+	
+	/// Also leaves a track that is repeated
+	private func moveToNext() {
+		guard queueInfo.moveToNext(repeatsAll: playbackInfo.repeatState == .all) else {
+			pause()
+			seek(to: 0)
+			return
 		}
 		if queueInfo.queue[queueInfo.currentIndex].isPlayable {
 //			print("next(): \(playbackInfo.currentIndex) - \(queueCount())")
@@ -272,18 +252,10 @@ class Player {
 	}
 	
 	private func shuffle(enabled: Bool) {
-		if queueInfo.queue.isEmpty {
-			return
-		}
 		if enabled {
-			queueInfo.nonShuffledQueue = queueInfo.queue
-			queueInfo.queue = queueInfo.queue[0...queueInfo.currentIndex] +
-				queueInfo.queue[queueInfo.currentIndex + 1..<queueInfo.queue.count].shuffled()
+			queueInfo.shuffle()
 		} else {
-			if let i = queueInfo.nonShuffledQueue.firstIndex(where: { $0 == queueInfo.queue[queueInfo.currentIndex] }) {
-				queueInfo.queue = queueInfo.nonShuffledQueue
-				queueInfo.currentIndex = i
-			}
+			queueInfo.unshuffle()
 		}
 	}
 	
@@ -301,12 +273,12 @@ class Player {
 		}
 		// Without zero tolerance, the audio can land off the reported time, which offsets the synced lyrics
 		avPlayer.seek(to: CMTime(seconds: seconds, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
-		playReporter.seek(to: seconds)
+		playReporter?.seek(to: seconds)
 		nowPlaying.update(playing: playbackInfo.playing, elapsed: seconds)
 	}
 	
 	private func avSetItem(from track: Track) {
-		playReporter.stop()
+		playReporter?.stop()
 		itemLoadID += 1
 		let loadID = itemLoadID
 		isFetchingStream = true
@@ -331,10 +303,10 @@ class Player {
 			playbackInfo.seekable = avPlayer.currentItem?.status == .readyToPlay
 			updateLoading()
 			failedItems += 1
-			if failedItems == queueInfo.queue.count {
+			if failedItems >= queueInfo.queue.count {
 				clearQueue()
 			} else {
-				next()
+				moveToNext()
 			}
 		}
 		
@@ -343,38 +315,17 @@ class Player {
 			return
 		}
 		
-		// Otherwise seeking in a progressive stream only estimates the position
-		let assetOptions = [AVURLAssetPreferPreciseDurationAndTimingKey: true]
-		let asset: AVURLAsset
-		let playedStream: AudioStream
-		let isDolbyAtmos: Bool
-		var streamQuality: AudioQuality?
-		let audioFormat: AudioFormat?
-		if let offlineStream = await offline.stream(for: track) {
-			asset = AVURLAsset(url: offlineStream.url, options: assetOptions)
-			playedStream = offlineStream
-			isDolbyAtmos = offlineStream.isDolbyAtmos
-			audioFormat = isDolbyAtmos ? nil : await AudioFormat(ofFileAt: offlineStream.url)
-			streamQuality = quality(of: offlineStream, format: audioFormat)
-			logger.debug("Play \(track.title) from offline URL\(offlineStream.isDolbyAtmos ? " (Dolby Atmos)" : ""): \(offlineStream.url)")
-		} else {
-			if let stream = await track.audioStream(session: session, audioQuality: nextAudioQuality, preferDolbyAtmos: preferDolbyAtmos) {
-				// DASH streams only play through the asset the library makes
-				asset = stream.makeAsset(options: assetOptions)
-				playedStream = stream
-				isDolbyAtmos = stream.isDolbyAtmos
-				streamQuality = stream.audioQuality
-				audioFormat = AudioFormat(of: stream)
-				logger.debug("Play \(track.title) from online URL\(stream.isDolbyAtmos ? " (Dolby Atmos)" : ""): \(stream.url)")
-			} else {
-				guard loadID == itemLoadID else {
-					return
-				}
-				logger.error("No URL so skipping \(track.title)")
-				skip()
+		guard let stream = await source.stream(for: track, audioQuality: nextAudioQuality, preferDolbyAtmos: preferDolbyAtmos) else {
+			guard loadID == itemLoadID else {
 				return
 			}
+			logger.error("No URL so skipping \(track.title)")
+			skip()
+			return
 		}
+		// Tidal tells the format of its streams, stored files have to be read
+		let isStored = stream.url.isFileURL
+		let audioFormat = isStored && !stream.isDolbyAtmos ? await AudioFormat(ofFileAt: stream.url) : AudioFormat(of: stream)
 		// Another item was requested while this one was loading
 		guard loadID == itemLoadID else {
 			return
@@ -383,17 +334,20 @@ class Player {
 		
 		NotificationCenter.default.removeObserver(self, name: NSNotification.Name.AVPlayerItemDidPlayToEndTime, object: avPlayer.currentItem)
 		
+		// DASH streams only play through the asset the library makes.
+		// Without the precise duration, seeking in a progressive stream only estimates the position.
+		let asset = stream.makeAsset(options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
 		let item = AVPlayerItem(asset: asset)
 		NotificationCenter.default.addObserver(self, selector: #selector(self.playerDidFinishPlaying(sender:)), name: NSNotification.Name.AVPlayerItemDidPlayToEndTime, object: item)
 		avPlayer.replaceCurrentItem(with: item)
-		playReporter.start(track: track, stream: playedStream, source: queueInfo.sources[track.id])
+		playReporter?.start(track: track, stream: stream, source: queueInfo.sources[track.id])
 		isFetchingStream = false
 		updateLoading()
 		observeReadiness(of: item)
 		
 		currentAudioQuality = nextAudioQuality
-		currentStreamQuality = streamQuality
-		currentIsDolbyAtmos = isDolbyAtmos
+		currentStreamQuality = isStored ? quality(ofStored: stream, format: audioFormat) : stream.audioQuality
+		currentIsDolbyAtmos = stream.isDolbyAtmos
 		currentAudioFormat = audioFormat
 		
 		nowPlaying.update(track: track)
@@ -428,11 +382,11 @@ class Player {
 	}
 	
 	private func updatePlayReporter() {
-		playReporter.update(isPlaying: avPlayer.timeControlStatus == .playing)
+		playReporter?.update(isPlaying: avPlayer.timeControlStatus == .playing)
 	}
 	
 	private func clearItem() {
-		playReporter.stop()
+		playReporter?.stop()
 		avPlayer.replaceCurrentItem(with: nil)
 		isFetchingStream = false
 		itemStatusObservation = nil
@@ -442,7 +396,7 @@ class Player {
 	
 	@objc private func playerDidFinishPlaying(sender: Notification) {
 //		print("Song finished playing")
-		playReporter.finish()
+		playReporter?.finish()
 		next()
 		// Repeating the track doesn't have to change the player's status
 		updatePlayReporter()
@@ -456,10 +410,7 @@ class Player {
 	
 	func add(playlist: Playlist, _ when: When) {
 		Task {
-			// Videos are left out, as they open in a window of their own. The track list would have their "Audio from video" track instead.
-			let apiTracks = await session.playlistItems(playlistId: playlist.uuid)?.compactMap(\.track)
-			let offlineTracks = offline.getTracks(for: playlist)
-			if let tracks = apiTracks ?? offlineTracks {
+			if let tracks = await source.tracks(of: playlist) {
 				add(tracks: tracks, when, source: .playlist(playlist.uuid))
 			}
 		}
@@ -473,9 +424,7 @@ class Player {
 	
 	func add(album: Album, _ when: When) {
 		Task {
-			let apiTracks = await session.albumTracks(albumId: album.id)
-			let offlineTracks = offline.getTracks(for: album)
-			if let tracks = apiTracks ?? offlineTracks {
+			if let tracks = await source.tracks(of: album) {
 				add(tracks: tracks, when, source: .album(album.id))
 			} else if when == .now {
 				clearQueue()
@@ -485,7 +434,7 @@ class Player {
 	
 	func add(artist: Artist, _ when: When) {
 		Task {
-			if let tracks = await session.artistTopTracks(artistId: artist.id) {
+			if let tracks = await source.topTracks(of: artist) {
 				add(tracks: tracks, when, source: .artist(artist.id))
 			}
 		}
@@ -504,12 +453,16 @@ class Player {
 	/// - Parameter source: What the tracks belong to, which Tidal lists in Recently played. Without one, it lists the tracks.
 	func add(tracks: [Track], _ when: When, playAt index: Int = 0, source: PlaySource? = nil) {
 		let unavailableCount = tracks[0..<index].filter { !$0.isPlayable }.count
-		let newIndex = index - unavailableCount
+		let tracks = tracks.filter(\.isPlayable)
+		if tracks.isEmpty {
+			return
+		}
+		let newIndex = min(index - unavailableCount, tracks.count - 1)
 		logger.debug("New Index: \(newIndex), index: \(index), \(unavailableCount)")
 		
-		let tracks = tracks.filter(\.isPlayable)
 		if when == .now {
-			addNow(tracks: tracks, playAt: newIndex)
+			clearQueue()
+			queueInfo.replace(with: tracks, playAt: newIndex, isShuffled: playbackInfo.shuffle)
 			queueInfo.setSource(source, for: tracks)
 			play(atIndex: newIndex)
 		} else if when == .next {
@@ -521,122 +474,49 @@ class Player {
 		}
 	}
 	
-	// playAt is only important when in Shuffle, so only items after the one at the index are shuffled.
-	private func addNow(tracks: [Track], playAt index: Int) {
-//		print("addNow(): \(tracks.count)")
-		if tracks.isEmpty {
-			return
-		}
-		
-		let wasPlaying = playbackInfo.playing
-		clearQueue()
-		if playbackInfo.shuffle {
-			addLast(tracks: Array(tracks[0...index]))
-			if index + 1 < tracks.count {
-				addLast(tracks: tracks[index + 1..<tracks.count].shuffled())
-			}
-			queueInfo.nonShuffledQueue = tracks
-		} else {
-			addLast(tracks: tracks)
-		}
-		if wasPlaying {
-			play()
-		}
-//		print("addNow() finished. Items in Queue: \(playbackInfo.queue.count)")
-	}
-	
 	private func addNext(tracks: [Track]) {
-//		print("addNext(): \(tracks.count)")
-		if tracks.isEmpty {
-			return
+		let wasEmpty = queueInfo.queue.isEmpty
+		queueInfo.insertNext(tracks, isShuffled: playbackInfo.shuffle)
+		if wasEmpty {
+			avSetItem(from: queueInfo.queue[queueInfo.currentIndex])
 		}
-		// Insert after the current track in the non-shuffled order too, as currentIndex refers to the shuffled queue
-		let nonShuffledIndex: Int
-		if let current = queueInfo.currentItem,
-		   let i = queueInfo.nonShuffledQueue.firstIndex(of: current) {
-			nonShuffledIndex = i + 1
-		} else {
-			nonShuffledIndex = queueInfo.nonShuffledQueue.count
-		}
-		queueInfo.nonShuffledQueue.insert(contentsOf: tracks, at: nonShuffledIndex)
-		let newQueueItems = tracks
-		if queueInfo.queue.isEmpty {
-			queueInfo.queue.insert(contentsOf: newQueueItems, at: queueInfo.currentIndex)
-			avSetItem(from: queueInfo.queue[0])
-		} else {
-			queueInfo.queue.insert(contentsOf: newQueueItems, at: queueInfo.currentIndex + 1)
-		}
-//		print("addNext() finished. Items in Queue: \(queueInfo.queue.count)")
 	}
 	
 	private func addLast(tracks: [Track]) {
-//		print("addLast(): \(tracks.count)")
-		if tracks.isEmpty {
-			return
-		}
-		let wasEmtpy = queueInfo.queue.isEmpty
-		
-		queueInfo.nonShuffledQueue.append(contentsOf: tracks)
-		
-		let newQueueItems = tracks
-		queueInfo.queue.append(contentsOf: newQueueItems)
-		if wasEmtpy {
+		let wasEmpty = queueInfo.queue.isEmpty
+		queueInfo.append(tracks)
+		if wasEmpty {
 			avSetItem(from: queueInfo.queue[queueInfo.currentIndex])
 		}
-//		print("addLast() finished. Items in Queue: \(queueInfo.queue.count)")
 	}
 	
 	func removeTrack(atIndex: Int) {
-		if playbackInfo.shuffle {
-			guard let nonShuffledIndex = queueInfo.nonShuffledQueue.firstIndex(of: queueInfo.queue[atIndex]) else {
-				logger.error("removeTrack():queueInfo.nonShuffledQueue.firstIndex is nil")
-				return
-			}
-			queueInfo.nonShuffledQueue.remove(at: nonShuffledIndex)
+		guard let removedCurrent = queueInfo.remove(at: atIndex, isShuffled: playbackInfo.shuffle) else {
+			logger.error("removeTrack(): No track to remove at \(atIndex)")
+			return
+		}
+		guard removedCurrent else {
+			return
+		}
+		if let current = queueInfo.currentItem {
+			avSetItem(from: current)
 		} else {
-			queueInfo.nonShuffledQueue.remove(at: atIndex)
-		}
-		queueInfo.queue.remove(at: atIndex)
-		let removedCurrent = atIndex == queueInfo.currentIndex
-		
-		// Removed the current track while it was last in the queue
-		if queueInfo.currentIndex >= queueInfo.queue.count {
-			queueInfo.currentIndex = max(queueInfo.queue.count - 1, 0)
-		}
-		
-		if removedCurrent {
-			if !queueInfo.queue.isEmpty {
-				avSetItem(from: queueInfo.queue[queueInfo.currentIndex])
-			} else {
-				clearItem()
-				nowPlaying.clear()
-			}
-		}
-		
-		if atIndex < queueInfo.currentIndex {
-			queueInfo.currentIndex -= 1
+			// Stops the playback, which would otherwise continue with the next track that's added
+			clearQueue()
 		}
 	}
 	
 	func clearQueue(leavingCurrent: Bool = false) {
-		if leavingCurrent {
-			guard let current = queueInfo.currentItem else {
-				clearQueue()
-				return
-			}
-			queueInfo.queue = [current]
-			queueInfo.currentIndex = 0
-			queueInfo.nonShuffledQueue = queueInfo.queue
+		if leavingCurrent && queueInfo.currentItem != nil {
+			queueInfo.clear(leavingCurrent: true)
 		} else {
 			itemLoadID += 1
+			failedItems = 0
 			avPlayer.pause()
 			playbackInfo.playing = false
-			queueInfo.currentIndex = 0
 			clearItem()
 			nowPlaying.clear()
-			queueInfo.queue.removeAll()
-			queueInfo.nonShuffledQueue.removeAll()
-			queueInfo.sources.removeAll()
+			queueInfo.clear()
 		}
 	}
 	
@@ -698,12 +578,12 @@ class Player {
 	}
 	
 	/// Files are stored with the quality that was asked for, but Tidal can have delivered another one
-	private func quality(of offlineStream: AudioStream, format: AudioFormat?) -> AudioQuality? {
+	private func quality(ofStored stream: AudioStream, format: AudioFormat?) -> AudioQuality? {
 		if let bitDepth = format?.bitDepth {
 			return bitDepth > 16 ? .max : .high
 		}
-		return switch offlineStream.audioQuality {
-		case .low, .medium: offlineStream.audioQuality
+		return switch stream.audioQuality {
+		case .low, .medium: stream.audioQuality
 		default: nil
 		}
 	}
