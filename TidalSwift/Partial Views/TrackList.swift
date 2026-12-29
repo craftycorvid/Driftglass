@@ -268,6 +268,7 @@ private struct VideoRow<Menu: View>: View {
 	let play: (() -> Void)?
 	@ViewBuilder let menu: Menu
 	
+	@Environment(ViewState.self) private var viewState
 	@Environment(Offline.self) private var offline
 	@Environment(FavoritesState.self) private var favoritesState
 	
@@ -298,9 +299,11 @@ private struct VideoRow<Menu: View>: View {
 			.help("\(video.title) – \(video.artists.formArtistString())")
 		} favoriteButton: {
 			FavoriteButton(isFavorite: favoritesState.contains(video: video)) {
-				await favoritesState.addVideo(videoId: video.id)
+				try await favoritesState.addVideo(videoId: video.id)
 			} remove: {
-				await favoritesState.removeVideo(videoId: video.id)
+				if try await favoritesState.removeVideo(videoId: video.id) {
+					viewState.refreshCurrentView(ifShowing: .favoriteVideos)
+				}
 			}
 			.buttonStyle(.icon())
 		} menu: {
@@ -322,7 +325,6 @@ private struct TrackRow<Menu: View>: View {
 	
 	@Environment(QueueInfo.self) private var queueInfo
 	@Environment(Offline.self) private var offline
-	@State private var isOffline: Bool = false
 	
 	init(track: Track, showCover: Bool = false, showArtist: Bool, showAlbum: Bool,
 		 trackNumber: Int? = nil, session: Session, play: (() -> Void)?, @ViewBuilder menu: () -> Menu) {
@@ -351,7 +353,7 @@ private struct TrackRow<Menu: View>: View {
 			showAlbum: showAlbum,
 			album: track.album,
 			duration: track.duration,
-			isOffline: isOffline,
+			isOffline: offline.isTrackOffline(track: track),
 			play: play
 		) {
 			HStack(spacing: 4) {
@@ -381,9 +383,6 @@ private struct TrackRow<Menu: View>: View {
 			menu
 		}
 		.dimmed(!track.isPlayable)
-		.task(id: track.id) {
-			isOffline = offline.isTrackOffline(track: track)
-		}
 	}
 	
 	private var trackToolTipString: String {

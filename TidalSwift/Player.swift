@@ -15,13 +15,15 @@ private let logger = Logger(category: "Player")
 
 @Observable
 class Player {
-	let source: PlayerSource
+	private let source: PlayerSource
 	private var autoplayAfterAddNow: Bool
 	
 	private let avPlayer = AVPlayer()
 	public let playbackInfo = PlaybackInfo()
 	public let queueInfo = QueueInfo()
 	@ObservationIgnored private let nowPlaying: NowPlayingCenter
+	/// Nil where videos can't be played yet
+	private let videoScreen: VideoScreen?
 	@ObservationIgnored private let playReporter: PlayReporting?
 	
 	@ObservationIgnored private var timeObserverToken: Any?
@@ -34,6 +36,8 @@ class Player {
 	@ObservationIgnored private var failedItems = 0
 	// Incremented on every item change, so outdated async loads can be discarded
 	@ObservationIgnored private var itemLoadID = 0
+	// The same for videos, also incremented when the music starts
+	@ObservationIgnored private var videoLoadID = 0
 	@ObservationIgnored private var isFetchingStream = false
 	@ObservationIgnored private var itemStatusObservation: NSKeyValueObservation?
 	@ObservationIgnored private var timeControlStatusObservation: NSKeyValueObservation?
@@ -48,13 +52,14 @@ class Player {
 	private(set) var nextAudioQuality: AudioQuality
 	private(set) var preferDolbyAtmos: Bool
 	
-	init(source: PlayerSource, nowPlaying: NowPlayingCenter, playReporter: PlayReporting? = nil, audioQuality: AudioQuality, preferDolbyAtmos: Bool = false, autoplayAfterAddNow: Bool = true) {
+	init(source: PlayerSource, nowPlaying: NowPlayingCenter, videoScreen: VideoScreen? = nil, playReporter: PlayReporting? = nil, audioQuality: AudioQuality, preferDolbyAtmos: Bool = false, autoplayAfterAddNow: Bool = true) {
 		self.source = source
 		self.currentAudioQuality = audioQuality
 		self.nextAudioQuality = audioQuality
 		self.preferDolbyAtmos = preferDolbyAtmos
 		self.autoplayAfterAddNow = autoplayAfterAddNow
 		self.nowPlaying = nowPlaying
+		self.videoScreen = videoScreen
 		self.playReporter = playReporter
 		
 		timeObserverToken = avPlayer.addPeriodicTimeObserver(forInterval: CMTime(seconds: 1, preferredTimescale: 1), queue: nil) { [weak self] _ in
@@ -149,6 +154,42 @@ class Player {
 		}
 	}
 	
+	// MARK: - Storing
+	
+	var codable: CodablePlaybackInfo {
+		CodablePlaybackInfo(
+			fraction: playbackInfo.fraction,
+			volume: playbackInfo.volume,
+			shuffle: playbackInfo.shuffle,
+			repeatState: playbackInfo.repeatState,
+			pauseAfter: playbackInfo.pauseAfter,
+			nonShuffledQueue: queueInfo.nonShuffledQueue,
+			queue: queueInfo.queue,
+			currentIndex: queueInfo.currentIndex,
+			sources: queueInfo.sources,
+			history: queueInfo.history,
+			maxHistoryItems: queueInfo.maxHistoryItems
+		)
+	}
+	
+	/// Loads the track that was the current one, without playing it
+	func restore(_ stored: CodablePlaybackInfo) {
+		playbackInfo.volume = stored.volume
+		playbackInfo.shuffle = stored.shuffle
+		playbackInfo.repeatState = stored.repeatState
+		playbackInfo.pauseAfter = stored.pauseAfter
+		
+		queueInfo.restore(queue: stored.queue, nonShuffledQueue: stored.nonShuffledQueue)
+		queueInfo.sources = stored.sources ?? [:]
+		queueInfo.history = stored.history
+		queueInfo.maxHistoryItems = stored.maxHistoryItems
+		
+		play(atIndex: stored.currentIndex)
+		pause()
+	}
+	
+	// MARK: -
+	
 	func setAudioQuality(to audioQuality: AudioQuality) {
 		nextAudioQuality = audioQuality
 	}
@@ -157,7 +198,39 @@ class Player {
 		self.preferDolbyAtmos = preferDolbyAtmos
 	}
 	
+	/// Closes the video, so the music doesn't play at the same time
 	func play() {
+		guard !queueInfo.queue.isEmpty else {
+			return
+		}
+		videoLoadID += 1
+		videoScreen?.close()
+		startPlaying()
+	}
+	
+	/// Opens a video in place of the current one and pauses the music. Returns false if it can't be played.
+	@discardableResult
+	func play(video: Video) async -> Bool {
+		logger.debug("Play Video: \(video.title)")
+		guard let videoScreen else {
+			return false
+		}
+		videoLoadID += 1
+		let loadID = videoLoadID
+		guard let url = await source.playbackUrl(for: video) else {
+			logger.error("No URL to play video \(video.id)")
+			return false
+		}
+		// Something else was started while this one was loading
+		guard loadID == videoLoadID else {
+			return true
+		}
+		pause()
+		videoScreen.show(url, title: "\(video.title) - \(video.artists.formArtistString())", volume: playbackInfo.volume)
+		return true
+	}
+	
+	private func startPlaying() {
 		if !queueInfo.queue.isEmpty {
 //			print("Play: \(playbackInfo.queue[playbackInfo.currentIndex].track.title)")
 			avPlayer.play()
@@ -219,12 +292,20 @@ class Player {
 	
 	func next() {
 		if playbackInfo.repeatState == .single {
-			seek(to: 0)
 			if playbackInfo.pauseAfter {
 				pause()
-			} else if playbackInfo.playing {
-				// The player stops at the end of a track
-				avPlayer.play()
+			}
+			let loadID = itemLoadID
+			seek(toSeconds: 0) { [weak self] in
+				guard let self, loadID == self.itemLoadID else {
+					return
+				}
+				// The player stops at the end of a track. Resumed before the seek is done, it can get stuck there.
+				if self.playbackInfo.playing {
+					self.avPlayer.play()
+				}
+				// That doesn't have to change the player's status, and every repetition is another play
+				self.updatePlayReporter()
 			}
 			return
 		}
@@ -266,13 +347,18 @@ class Player {
 		seek(toSeconds: percentage * currentItem.duration.seconds)
 	}
 	
-	func seek(toSeconds seconds: Double) {
+	/// The completion is also called when another seek replaces this one, but not when seeking isn't possible
+	func seek(toSeconds seconds: Double, completion: (@MainActor () -> Void)? = nil) {
 		// While a new track loads, the current item is still the previous one, or its duration is unknown
 		guard playbackInfo.seekable else {
 			return
 		}
 		// Without zero tolerance, the audio can land off the reported time, which offsets the synced lyrics
-		avPlayer.seek(to: CMTime(seconds: seconds, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
+		avPlayer.seek(to: CMTime(seconds: seconds, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero) { _ in
+			Task { @MainActor in
+				completion?()
+			}
+		}
 		playReporter?.seek(to: seconds)
 		nowPlaying.update(playing: playbackInfo.playing, elapsed: seconds)
 	}
@@ -352,7 +438,8 @@ class Player {
 		
 		nowPlaying.update(track: track)
 		if playbackInfo.playing {
-			play()
+			// Not play(), as the queue moving on isn't a reason to drop a video that is about to open
+			startPlaying()
 		} else {
 			nowPlaying.update(playing: false, elapsed: 0)
 		}
@@ -397,9 +484,11 @@ class Player {
 	@objc private func playerDidFinishPlaying(sender: Notification) {
 //		print("Song finished playing")
 		playReporter?.finish()
+		// An item that played was ready, even if a busy main thread hasn't heard of it yet
+		if !isFetchingStream {
+			playbackInfo.seekable = true
+		}
 		next()
-		// Repeating the track doesn't have to change the player's status
-		updatePlayReporter()
 	}
 	
 	private func add(playlists: [Playlist], _ when: When) {

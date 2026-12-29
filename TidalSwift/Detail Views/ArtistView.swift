@@ -107,9 +107,9 @@ struct ArtistView: View {
 			EmptyView()
 		} actions: {
 			FavoriteButton(isFavorite: favoritesState.contains(artist: artist)) {
-				await favoritesState.addArtist(artistId: artist.id)
+				try await favoritesState.addArtist(artistId: artist.id)
 			} remove: {
-				await favoritesState.removeArtist(artistId: artist.id)
+				try await favoritesState.removeArtist(artistId: artist.id)
 			}
 			Button("Artist Bio", systemImage: "info.circle") {
 				viewState.show(.artistBio(artist))

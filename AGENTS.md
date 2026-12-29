@@ -32,6 +32,10 @@ All state objects are `@Observable` classes, injected with `.environment(_:)` an
 
 **Player (`TidalSwift/Player.swift`):** `AVPlayer` wrapper that loads and plays the tracks of the queue, and handles repeat and unavailable tracks. The queue itself, with its order, shuffle and current track, is only changed through the methods of `QueueInfo`. Streams and track lists come from a `PlayerSource`, in the app `LibraryPlayerSource`.
 
+**Error handling (`TidalSwift/Helpers/ErrorHandling.swift`):** Views report errors the user should know about through the `handleError` environment action, mostly with `handleError.task { … }`, and `.alertErrorHandling()` shows them in an alert. Each window needs it on its own; `ResizableWindowControllerFactory` adds it. Menu items use the `handleError` of `TidalSwiftAppModel`.
+
+**Favorites (`TidalSwift/Helpers/FavoritesState.swift`):** Observable IDs of all favorites. Changes show right away and are taken back if Tidal doesn't accept them, which `OptimisticSet` takes care of.
+
 **Offline (`TidalSwift/Offline.swift`):** Keeps favorite tracks, albums, playlists and videos in the Music folder for offline playback and syncs them. It's app-only, owned by `TidalSwiftAppModel` and read via `@Environment(Offline.self)`, so a library user can't start a sync that deletes the offline files.
 
 **Play Reporting (`TidalSwift/PlayReporter.swift`):** Tells Tidal what was played, unless it's turned off in the Account menu. `Player` tells it when a track starts, stops, seeks and ends, the library measures and sends the plays. Unreported plays are kept in UserDefaults until Tidal confirms them. `QueueInfo.sources` holds what the tracks were played from, so pass a `source` when adding the tracks of an album, playlist, mix or artist to the queue.
@@ -56,7 +60,7 @@ Use Xcode's MCP if possible.
 
 `TidalSwiftTests` has unit tests for the app's logic, written with Swift Testing and run on macOS only. They run without the app, as starting it would use the stored login and sync the offline library, which can delete files. So the target compiles the app files it tests itself: add a new one to it in the file inspector, and keep logic worth testing in files that don't need the session, `Offline` or views. The player is tested with a real `AVPlayer` that plays silence, and gets everything else through the protocols in `PlayerDependencies.swift`. Tests must not touch the user's data: pass `MemoryDefaults` instead of the standard user defaults.
 
-`TidalSwiftTests/Fixtures` has stored data as released versions wrote it, with made-up content. When the format of stored data changes, including the library's models in it, add a fixture written by the last release and leave the existing ones as they are, so every version's data stays readable.
+`TidalSwiftTests/Fixtures` has stored data as released versions wrote it, with made-up content. When the format of stored data changes, including the library's models in it, add a fixture written by the last release and leave the existing ones as they are, so every version's data stays readable. The ones named `Driftglass-…` are from releases of this app, the others from TidalSwift's.
 
 If `xcodebuild` fails due to local simulator/cache issues, build directly in Xcode and capture the exact error in the PR.
 

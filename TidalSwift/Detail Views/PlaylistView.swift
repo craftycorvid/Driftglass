@@ -19,7 +19,6 @@ struct PlaylistView: View {
 	@Environment(ViewState.self) private var viewState
 	@Environment(Offline.self) private var offline
 	@Environment(FavoritesState.self) private var favoritesState
-	@State private var isOffline: Bool = false
 	
 	private var isUserPlaylist: Bool {
 		viewState.stack.last?.playlist?.creator.id == session.userId
@@ -39,10 +38,6 @@ struct PlaylistView: View {
 			}
 		}
 		.pageTitle(viewState.stack.last?.playlist?.title ?? "Playlist")
-		.task(id: viewState.stack.last?.playlist?.uuid) {
-			guard let playlist = viewState.stack.last?.playlist else { return }
-			isOffline = offline.isPlaylistOffline(playlist: playlist)
-		}
 	}
 	
 	private func header(_ playlist: Playlist) -> some View {
@@ -68,11 +63,11 @@ struct PlaylistView: View {
 				.foregroundStyle(.secondaryText)
 		} actions: {
 			FavoriteButton(isFavorite: favoritesState.contains(playlist: playlist)) {
-				await favoritesState.addPlaylist(playlistId: playlist.uuid)
+				try await favoritesState.addPlaylist(playlistId: playlist.uuid)
 			} remove: {
-				await favoritesState.removePlaylist(playlistId: playlist.uuid)
+				try await favoritesState.removePlaylist(playlistId: playlist.uuid)
 			}
-			OfflineButton(isOffline: isOffline) {
+			OfflineButton(isOffline: offline.isPlaylistOffline(playlist: playlist)) {
 				toggleOffline(playlist)
 			}
 			ShareLink(item: playlist.url.tidalShareUrl, preview: SharePreview(playlist.title))
@@ -92,16 +87,13 @@ struct PlaylistView: View {
 	
 	private func toggleOffline(_ playlist: Playlist) {
 		Task {
-			if isOffline {
+			if offline.isPlaylistOffline(playlist: playlist) {
 				logger.debug("Remove from Offline")
 				await offline.remove(playlist: playlist)
-				isOffline = false
 			} else {
 				logger.debug("Add to Offline")
 				await offline.add(playlist: playlist)
-				isOffline = true
 			}
-			viewState.refreshCurrentView()
 		}
 	}
 }

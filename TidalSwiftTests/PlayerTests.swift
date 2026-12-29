@@ -11,11 +11,12 @@ import TidalSwiftLib
 struct PlayerTests {
 	private let source: FakePlayerSource
 	private let nowPlaying = FakeNowPlayingCenter()
+	private let videoScreen = FakeVideoScreen()
 	private let player: Player
 	
 	init() throws {
 		source = try FakePlayerSource()
-		player = Player(source: source, nowPlaying: nowPlaying, audioQuality: .high)
+		player = Player(source: source, nowPlaying: nowPlaying, videoScreen: videoScreen, audioQuality: .high)
 	}
 	
 	private var queueIds: [Int] {
@@ -218,6 +219,97 @@ struct PlayerTests {
 		#expect(!nowPlaying.isPlaying)
 	}
 	
+	// MARK: - Videos
+	
+	@Test func aVideoPausesTheMusic() async {
+		player.add(tracks: TestData.tracks(1), .now)
+		await waitUntilLoaded(1)
+		#expect(await player.play(video: TestData.video(10)))
+		#expect(videoScreen.current == FakePlayerSource.url(ofVideo: 10))
+		#expect(!player.playbackInfo.playing)
+		#expect(!nowPlaying.isPlaying)
+	}
+	
+	@Test func aVideoAlsoPausesATrackThatIsStillLoading() async {
+		source.blocked = [1]
+		player.add(tracks: TestData.tracks(1), .now)
+		await player.play(video: TestData.video(10))
+		source.blocked = []
+		await waitUntilLoaded(1)
+		#expect(videoScreen.current != nil)
+		#expect(!nowPlaying.isPlaying)
+	}
+	
+	@Test func playingTheMusicClosesTheVideo() async {
+		player.add(tracks: TestData.tracks(1, 2), .now)
+		await waitUntilLoaded(1)
+		
+		await player.play(video: TestData.video(10))
+		player.play()
+		#expect(videoScreen.current == nil)
+		#expect(nowPlaying.isPlaying)
+		
+		await player.play(video: TestData.video(10))
+		player.add(tracks: TestData.tracks(3), .now)
+		#expect(videoScreen.current == nil)
+	}
+	
+	@Test func changingThePausedQueueKeepsTheVideo() async {
+		player.add(tracks: TestData.tracks(1, 2), .now)
+		await waitUntilLoaded(1)
+		await player.play(video: TestData.video(10))
+		player.next()
+		await waitUntilLoaded(2)
+		player.add(tracks: TestData.tracks(3), .last)
+		#expect(videoScreen.current != nil)
+		#expect(!player.playbackInfo.playing)
+	}
+	
+	@Test func onlyTheLastRequestedVideoOpens() async {
+		source.blocked = [10]
+		let first = Task { await player.play(video: TestData.video(10)) }
+		await settle()
+		await player.play(video: TestData.video(11))
+		source.blocked = []
+		_ = await first.value
+		#expect(videoScreen.shown == [FakePlayerSource.url(ofVideo: 11)])
+	}
+	
+	@Test func aSlowVideoDoesNotInterruptMusicStartedAfterIt() async {
+		source.blocked = [10]
+		let video = Task { await player.play(video: TestData.video(10)) }
+		await settle()
+		player.add(tracks: TestData.tracks(1), .now)
+		await waitUntilLoaded(1)
+		source.blocked = []
+		_ = await video.value
+		#expect(videoScreen.shown.isEmpty)
+		#expect(player.playbackInfo.playing)
+	}
+	
+	@Test func theNextTrackDoesNotDropALoadingVideo() async {
+		player.add(tracks: TestData.tracks(1, 2), .now)
+		await waitUntilLoaded(1)
+		source.blocked = [10]
+		let video = Task { await player.play(video: TestData.video(10)) }
+		await settle()
+		// As at the end of a track
+		player.next()
+		await waitUntilLoaded(2)
+		source.blocked = []
+		_ = await video.value
+		#expect(videoScreen.current != nil)
+		#expect(!player.playbackInfo.playing)
+	}
+	
+	@Test func anUnavailableVideoKeepsTheMusicPlaying() async {
+		source.unavailable = [10]
+		player.add(tracks: TestData.tracks(1), .now)
+		await waitUntilLoaded(1)
+		#expect(await !player.play(video: TestData.video(10)))
+		#expect(player.playbackInfo.playing)
+	}
+	
 	// MARK: - Unavailable tracks
 	
 	@Test func skipsUnavailableTracks() async {
@@ -304,6 +396,16 @@ struct PlayerEndOfTrackTests {
 		await wait(for: "the track to repeat") { nowPlaying.starts >= 5 }
 		player.clearQueue()
 		#expect(nowPlaying.loadedTrackIds == [1])
+	}
+	
+	/// The player got stuck at the end of the track when the main thread was busy at that time
+	@Test func repeatsATrackWhileBusy() async {
+		player.playbackInfo.repeatState = .single
+		player.add(tracks: TestData.tracks(1), .now)
+		await wait(for: "the track") { nowPlaying.trackId == 1 }
+		usleep(900_000)
+		await wait(for: "the track to repeat") { nowPlaying.starts >= 5 }
+		player.clearQueue()
 	}
 	
 	@Test func resumesOnlyAPlayingTrack() async {

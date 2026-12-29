@@ -20,8 +20,8 @@ struct AlbumView: View {
 	@Environment(Offline.self) private var offline
 	@Environment(FavoritesState.self) private var favoritesState
 	
+	/// While the album's tracks are loaded to add it to offline
 	@State private var cloudPressed: Bool = false
-	@State private var isOffline: Bool = false
 	
 	var body: some View {
 		PageScrollView {
@@ -39,10 +39,6 @@ struct AlbumView: View {
 			}
 		}
 		.pageTitle(viewState.stack.last?.album?.title ?? "Album")
-		.task(id: viewState.stack.last?.album?.id) {
-			guard let album = viewState.stack.last?.album else { return }
-			isOffline = offline.isAlbumOffline(album: album)
-		}
 	}
 	
 	@ViewBuilder
@@ -96,10 +92,11 @@ struct AlbumView: View {
 			}
 		} actions: {
 			FavoriteButton(isFavorite: favoritesState.contains(album: album)) {
-				await favoritesState.addAlbum(albumId: album.id)
+				try await favoritesState.addAlbum(albumId: album.id)
 			} remove: {
-				await favoritesState.removeAlbum(albumId: album.id)
+				try await favoritesState.removeAlbum(albumId: album.id)
 			}
+			let isOffline = offline.isAlbumOffline(album: album)
 			OfflineButton(isOffline: isOffline, isWorking: cloudPressed && !isOffline) {
 				toggleOffline(album)
 			}
@@ -127,18 +124,15 @@ struct AlbumView: View {
 	
 	private func toggleOffline(_ album: Album) {
 		Task {
-			if isOffline {
+			if offline.isAlbumOffline(album: album) {
 				logger.debug("Remove from Offline")
 				await offline.remove(album: album)
-				cloudPressed = false
-				isOffline = false
 			} else {
 				logger.debug("Add to Offline")
 				cloudPressed = true
 				await offline.add(album: album)
-				isOffline = true
+				cloudPressed = false
 			}
-			viewState.refreshCurrentView()
 		}
 	}
 }

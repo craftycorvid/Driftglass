@@ -202,7 +202,6 @@ struct FavoriteTracks: View {
 					logger.debug("\(saveFavoritesOffline ? "Remove from Offline" : "Add to Offline")")
 					saveFavoritesOffline.toggle()
 					offline.asyncSyncFavoriteTracks()
-					viewState.refreshCurrentView()
 				}
 				.accessibilityAddTraits(saveFavoritesOffline ? .isSelected : [])
 				.help("Available Offline")

@@ -11,23 +11,19 @@ import OSLog
 
 private let logger = Logger(category: "FavoriteButton")
 
-/// A heart that adds to the favorites or removes from them
+/// A heart that adds to the favorites or removes from them, and tells if that fails
 struct FavoriteButton: View {
 	let isFavorite: Bool
-	/// Returns whether Tidal accepted the change
-	let add: () async -> Bool
-	/// Returns whether Tidal accepted the change
-	let remove: () async -> Bool
+	let add: () async throws -> Void
+	let remove: () async throws -> Void
 	
-	@Environment(ViewState.self) private var viewState
+	@Environment(\.handleError) private var handleError
 	
 	var body: some View {
 		Button("My Collection", systemImage: isFavorite ? "heart.fill" : "heart") {
-			Task {
+			handleError.task {
 				logger.debug("\(isFavorite ? "Remove from Favorites" : "Add to Favorites")")
-				if await (isFavorite ? remove() : add()) {
-					viewState.refreshCurrentView()
-				}
+				try await (isFavorite ? remove() : add())
 			}
 		}
 		.accessibilityAddTraits(isFavorite ? .isSelected : [])
@@ -39,22 +35,25 @@ struct FavoriteButton: View {
 struct TrackFavoriteButton: View {
 	let track: Track
 	
+	@Environment(ViewState.self) private var viewState
 	@Environment(FavoritesState.self) private var favoritesState
 	@Environment(Offline.self) private var offline
 	
 	var body: some View {
 		FavoriteButton(isFavorite: favoritesState.contains(track: track)) {
-			await synced(favoritesState.addTrack(trackId: track.id))
+			if try await favoritesState.addTrack(trackId: track.id) {
+				didChange()
+			}
 		} remove: {
-			await synced(favoritesState.removeTrack(trackId: track.id))
+			if try await favoritesState.removeTrack(trackId: track.id) {
+				didChange()
+			}
 		}
 		.buttonStyle(.icon())
 	}
 	
-	private func synced(_ success: Bool) -> Bool {
-		if success {
-			offline.asyncSyncFavoriteTracks()
-		}
-		return success
+	private func didChange() {
+		offline.asyncSyncFavoriteTracks()
+		viewState.refreshCurrentView(ifShowing: .favoriteTracks)
 	}
 }

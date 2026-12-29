@@ -30,8 +30,10 @@ final class FakePlayReporter: PlayReporting {
 	
 	func seek(to seconds: Double) {}
 	
+	/// Like the real one, waits for the player to go on
 	func finish() {
 		finishes += 1
+		isPlaying = false
 	}
 	
 	func stop() {
@@ -83,7 +85,7 @@ struct PlayReportingTests {
 		let (player, _) = try makePlayer(trackDuration: 0.3)
 		player.playbackInfo.repeatState = .single
 		player.add(tracks: TestData.tracks(1), .now)
-		await wait(for: "two repetitions") { reporter.finishes >= 2 }
+		await wait(for: "two repetitions") { reporter.finishes >= 2 && reporter.isPlaying }
 		#expect(reporter.starts.count == 1)
 		#expect(reporter.isFollowing)
 		player.clearQueue()

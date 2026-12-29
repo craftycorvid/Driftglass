@@ -194,9 +194,9 @@ private struct ArtistResultCard: View {
 				}
 				.buttonStyle(.borderedProminent)
 				FavoriteButton(isFavorite: favoritesState.contains(artist: artist)) {
-					await favoritesState.addArtist(artistId: artist.id)
+					try await favoritesState.addArtist(artistId: artist.id)
 				} remove: {
-					await favoritesState.removeArtist(artistId: artist.id)
+					try await favoritesState.removeArtist(artistId: artist.id)
 				}
 				.labelStyle(.iconOnly)
 				.buttonStyle(.bordered)

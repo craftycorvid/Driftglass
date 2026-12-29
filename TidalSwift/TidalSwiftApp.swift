@@ -40,6 +40,7 @@ struct TidalSwiftApp: App {
 				#endif
 				appModel.startupIfNeeded()
 			}
+			.alertErrorHandling()
 			.onChange(of: scenePhase) { _, newValue in
 				if newValue == .active {
 					// Picks up favorites changed in other apps
@@ -153,6 +154,9 @@ final class TidalSwiftAppModel {
 	var confirmsLogout = false
 	var confirmsOfflineRemoval = false
 	
+	/// Set by the main window, which shows the errors of the menu items
+	@ObservationIgnored var handleError = EnvironmentValues().handleError
+	
 	// The offline settings are stored with AppStorage, which isn't observable, so the menus read these copies
 	private(set) var offlineAudioQuality: AudioQuality
 	private(set) var offlinePreferDolbyAtmos: Bool
@@ -169,10 +173,16 @@ final class TidalSwiftAppModel {
 		let preferDolbyAtmos = UserDefaults.standard.bool(forKey: "preferDolbyAtmos")
 		// Older versions stored qualities that don't exist anymore
 		let audioQuality = UserDefaults.standard.string(forKey: "audioQuality").flatMap(AudioQuality.init) ?? .high
+		#if canImport(AppKit)
+		let videoScreen: VideoScreen? = VideoPlayerController()
+		#else
+		let videoScreen: VideoScreen? = nil
+		#endif
 		playReporter = PlayReporter(session: session)
 		player = Player(
 			source: LibraryPlayerSource(session: session, offline: offline),
 			nowPlaying: NowPlaying(session: session),
+			videoScreen: videoScreen,
 			playReporter: playReporter,
 			audioQuality: audioQuality,
 			preferDolbyAtmos: preferDolbyAtmos
@@ -194,10 +204,6 @@ final class TidalSwiftAppModel {
 	}
 	
 	private func startup() {
-		offline.uiRefreshFunc = { [weak self] in
-			self?.viewState.refreshCurrentView()
-		}
-		
 		let loggedIn = session.loadSession()
 		logger.debug("Login Succesful: \(loggedIn)")
 		loginInfo.showModal = !loggedIn
@@ -346,47 +352,16 @@ final class TidalSwiftAppModel {
 	// MARK: Persisting
 	
 	private func restorePlaybackState() {
-		if let data = UserDefaults.standard.data(forKey: "PlaybackInfo") {
-			if let codablePI = try? JSONDecoder().decode(CodablePlaybackInfo.self, from: data) {
-				player.playbackInfo.volume = codablePI.volume
-				player.playbackInfo.shuffle = codablePI.shuffle
-				player.playbackInfo.repeatState = codablePI.repeatState
-				player.playbackInfo.pauseAfter = codablePI.pauseAfter
-				
-				player.queueInfo.restore(queue: codablePI.queue, nonShuffledQueue: codablePI.nonShuffledQueue)
-				player.queueInfo.sources = codablePI.sources ?? [:]
-				player.queueInfo.history = codablePI.history
-				player.queueInfo.maxHistoryItems = codablePI.maxHistoryItems
-				
-				player.play(atIndex: codablePI.currentIndex)
-				player.pause()
-			}
+		if let data = UserDefaults.standard.data(forKey: "PlaybackInfo"),
+		   let stored = try? JSONDecoder().decode(CodablePlaybackInfo.self, from: data) {
+			player.restore(stored)
 		}
 	}
 	
 	private func restoreSortingState() {
-		if let data = UserDefaults.standard.data(forKey: "SortingState") {
-			if let codableSS = try? JSONDecoder().decode(CodableSortingState.self, from: data) {
-				sortingState.favoritePlaylistSorting = codableSS.favoritePlaylistSorting
-				sortingState.favoritePlaylistReversed = codableSS.favoritePlaylistReversed
-				sortingState.favoriteAlbumSorting = codableSS.favoriteAlbumSorting
-				sortingState.favoriteAlbumReversed = codableSS.favoriteAlbumReversed
-				sortingState.favoriteTrackSorting = codableSS.favoriteTrackSorting
-				sortingState.favoriteTrackReversed = codableSS.favoriteTrackReversed
-				sortingState.favoriteVideoSorting = codableSS.favoriteVideoSorting
-				sortingState.favoriteVideoReversed = codableSS.favoriteVideoReversed
-				sortingState.favoriteArtistSorting = codableSS.favoriteArtistSorting
-				sortingState.favoriteArtistReversed = codableSS.favoriteArtistReversed
-				sortingState.offlinePlaylistSorting = codableSS.offlinePlaylistSorting
-				sortingState.offlinePlaylistReversed = codableSS.offlinePlaylistReversed
-				sortingState.offlineAlbumSorting = codableSS.offlineAlbumSorting
-				sortingState.offlineAlbumReversed = codableSS.offlineAlbumReversed
-				sortingState.offlineTrackSorting = codableSS.offlineTrackSorting
-				sortingState.offlineTrackReversed = codableSS.offlineTrackReversed
-				sortingState.offlineVideoSorting = codableSS.offlineVideoSorting ?? .dateAdded
-				sortingState.offlineVideoReversed = codableSS.offlineVideoReversed ?? false
-				sortingState.favoritePlaylistShowsFolders = codableSS.favoritePlaylistShowsFolders ?? true
-			}
+		if let data = UserDefaults.standard.data(forKey: "SortingState"),
+		   let stored = try? JSONDecoder().decode(CodableSortingState.self, from: data) {
+			sortingState.restore(stored)
 		}
 	}
 	
@@ -418,22 +393,6 @@ final class TidalSwiftAppModel {
 		}
 	}
 	
-	private var codablePlaybackInfo: CodablePlaybackInfo {
-		CodablePlaybackInfo(
-			fraction: player.playbackInfo.fraction,
-			volume: player.playbackInfo.volume,
-			shuffle: player.playbackInfo.shuffle,
-			repeatState: player.playbackInfo.repeatState,
-			pauseAfter: player.playbackInfo.pauseAfter,
-			nonShuffledQueue: player.queueInfo.nonShuffledQueue,
-			queue: player.queueInfo.queue,
-			currentIndex: player.queueInfo.currentIndex,
-			sources: player.queueInfo.sources,
-			history: player.queueInfo.history,
-			maxHistoryItems: player.queueInfo.maxHistoryItems
-		)
-	}
-	
 	private func savePlaybackSettings() {
 		UserDefaults.standard.set(player.nextAudioQuality.rawValue, forKey: "audioQuality")
 		UserDefaults.standard.set(player.preferDolbyAtmos, forKey: "preferDolbyAtmos")
@@ -446,28 +405,7 @@ final class TidalSwiftAppModel {
 	}
 	
 	private func saveFavoritesSortingState() {
-		let codableSS = CodableSortingState(
-			favoritePlaylistSorting: sortingState.favoritePlaylistSorting,
-			favoritePlaylistReversed: sortingState.favoritePlaylistReversed,
-			favoriteAlbumSorting: sortingState.favoriteAlbumSorting,
-			favoriteAlbumReversed: sortingState.favoriteAlbumReversed,
-			favoriteTrackSorting: sortingState.favoriteTrackSorting,
-			favoriteTrackReversed: sortingState.favoriteTrackReversed,
-			favoriteVideoSorting: sortingState.favoriteVideoSorting,
-			favoriteVideoReversed: sortingState.favoriteVideoReversed,
-			favoriteArtistSorting: sortingState.favoriteArtistSorting,
-			favoriteArtistReversed: sortingState.favoriteArtistReversed,
-			offlinePlaylistSorting: sortingState.offlinePlaylistSorting,
-			offlinePlaylistReversed: sortingState.offlinePlaylistReversed,
-			offlineAlbumSorting: sortingState.offlineAlbumSorting,
-			offlineAlbumReversed: sortingState.offlineAlbumReversed,
-			offlineTrackSorting: sortingState.offlineTrackSorting,
-			offlineTrackReversed: sortingState.offlineTrackReversed,
-			offlineVideoSorting: sortingState.offlineVideoSorting,
-			offlineVideoReversed: sortingState.offlineVideoReversed,
-			favoritePlaylistShowsFolders: sortingState.favoritePlaylistShowsFolders
-		)
-		save(codableSS, forKey: "SortingState")
+		save(sortingState.codable, forKey: "SortingState")
 	}
 	
 	private func save(_ value: some Encodable, forKey key: String) {
@@ -522,7 +460,7 @@ final class TidalSwiftAppModel {
 		}
 		backgroundSaves = [:]
 		saveSettings()
-		save(codablePlaybackInfo, forKey: "PlaybackInfo")
+		save(player.codable, forKey: "PlaybackInfo")
 		save(viewState.stack.map(\.withoutContent), forKey: "ViewStateStack")
 		save(viewState.history.map(\.withoutContent), forKey: "ViewStateHistory")
 	}
@@ -531,7 +469,7 @@ final class TidalSwiftAppModel {
 	func saveStateInBackground() {
 		saveSettings()
 		Task {
-			await saveInBackground(codablePlaybackInfo, forKey: "PlaybackInfo")
+			await saveInBackground(player.codable, forKey: "PlaybackInfo")
 			await saveInBackground(viewState.stack.map(\.withoutContent), forKey: "ViewStateStack")
 			await saveInBackground(viewState.history.map(\.withoutContent), forKey: "ViewStateHistory")
 			await saveCacheInBackground()
@@ -573,7 +511,7 @@ final class TidalSwiftAppModel {
 			player.playbackInfo.hasUnsavedChanges = false
 			player.queueInfo.hasUnsavedChanges = false
 			savePlaybackSettings()
-			await saveInBackground(codablePlaybackInfo, forKey: "PlaybackInfo")
+			await saveInBackground(player.codable, forKey: "PlaybackInfo")
 		}
 		if viewState.hasUnsavedChanges {
 			viewState.hasUnsavedChanges = false
@@ -644,10 +582,10 @@ final class TidalSwiftAppModel {
 	func addCurrentTrackToFavorites() {
 		guard hasCurrentTrack else { return }
 		let trackId = player.queueInfo.queue[player.queueInfo.currentIndex].id
-		Task {
-			if await favoritesState.addTrack(trackId: trackId) {
+		handleError.task { [self] in
+			if try await favoritesState.addTrack(trackId: trackId) {
 				offline.asyncSyncFavoriteTracks()
-				viewState.refreshCurrentView()
+				viewState.refreshCurrentView(ifShowing: .favoriteTracks)
 			}
 		}
 	}
@@ -655,10 +593,10 @@ final class TidalSwiftAppModel {
 	func removeCurrentTrackFromFavorites() {
 		guard hasCurrentTrack else { return }
 		let trackId = player.queueInfo.queue[player.queueInfo.currentIndex].id
-		Task {
-			if await favoritesState.removeTrack(trackId: trackId) {
+		handleError.task { [self] in
+			if try await favoritesState.removeTrack(trackId: trackId) {
 				offline.asyncSyncFavoriteTracks()
-				viewState.refreshCurrentView()
+				viewState.refreshCurrentView(ifShowing: .favoriteTracks)
 			}
 		}
 	}
@@ -673,9 +611,9 @@ final class TidalSwiftAppModel {
 	func addCurrentAlbumToFavorites() {
 		guard hasCurrentTrack else { return }
 		let albumId = player.queueInfo.queue[player.queueInfo.currentIndex].album.id
-		Task {
-			if await favoritesState.addAlbum(albumId: albumId) {
-				viewState.refreshCurrentView()
+		handleError.task { [self] in
+			if try await favoritesState.addAlbum(albumId: albumId) {
+				viewState.refreshCurrentView(ifShowing: .favoriteAlbums)
 			}
 		}
 	}
@@ -683,9 +621,9 @@ final class TidalSwiftAppModel {
 	func removeCurrentAlbumFromFavorites() {
 		guard hasCurrentTrack else { return }
 		let albumId = player.queueInfo.queue[player.queueInfo.currentIndex].album.id
-		Task {
-			if await favoritesState.removeAlbum(albumId: albumId) {
-				viewState.refreshCurrentView()
+		handleError.task { [self] in
+			if try await favoritesState.removeAlbum(albumId: albumId) {
+				viewState.refreshCurrentView(ifShowing: .favoriteAlbums)
 			}
 		}
 	}
