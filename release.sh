@@ -1,8 +1,8 @@
 #!/bin/zsh
 # Releases the macOS app: checks that it compiles for macOS, iOS and visionOS, runs the tests, asks
-# for the release notes in the editor, archives the app, has Apple notarize it, zips it, tags and
-# pushes, creates the GitHub release, adds the release to the update feed, updates the Homebrew cask
-# and installs the app to /Applications.
+# for the release notes in the editor, archives the app, has Apple notarize it, puts it in a disk
+# image, tags and pushes, creates the GitHub release, adds the release to the update feed, updates the
+# Homebrew cask and installs the app to /Applications.
 #
 # Usage: ./release.sh [--dry-run] [--prerelease] [--yes] [--notes <file>]
 #   --dry-run     Run the checks, builds, tests, notes, archive and feed, show what would be
@@ -139,7 +139,8 @@ remote_tag=$(git ls-remote --tags origin "refs/tags/$tag") || fail "Couldn't che
 [[ -z $remote_tag ]] || fail "Tag $tag exists on GitHub already."
 
 # Checked early, as the builds take a while
-[[ $(security find-identity -v -p codesigning) == *"Developer ID Application: "*"($team)"* ]] || fail "There is no Developer ID Application certificate for the team $team in the keychain."
+identity=$(security find-identity -v -p codesigning | sed -n "s/.*\"\(Developer ID Application: .*($team)\)\"$/\1/p" | head -1)
+[[ -n $identity ]] || fail "There is no Developer ID Application certificate for the team $team in the keychain."
 if (( ! dry_run )); then
 	xcrun notarytool history --keychain-profile $notary_profile >/dev/null 2>&1 || fail "The notary service doesn't accept the login. Store it with: xcrun notarytool store-credentials $notary_profile --team-id $team"
 fi
@@ -313,34 +314,59 @@ app=$export_dir/Driftglass.app
 codesign --verify --deep --strict "$app" || fail "The archived app's signature isn't valid."
 [[ $(codesign -dvv "$app" 2>&1) == *"Authority=Developer ID Application: "* ]] || fail "The exported app isn't signed with the Developer ID certificate."
 
-zip=$work/Driftglass.zip
-zip_app() {
-	[[ -e $zip ]] && trash "$zip"
-	ditto -c -k --sequesterRsrc --keepParent "$app" "$zip"
-}
-zip_app
-
 # MARK: Notarization
+
+# Has Apple notarize a file and attaches the ticket to it, or to the app in it, so macOS can check it
+# offline as well
+notarize() {
+	local file=$1 target=$2
+	# Its exit code doesn't tell whether Apple accepted the file
+	local result=$work/notarization-${file:t:r}-${file:e}.json
+	xcrun notarytool submit "$file" --keychain-profile $notary_profile --wait --output-format json >|$result || fail "Couldn't submit ${file:t} to the notary service. Result: $result"
+	local submission=$(jq -r '.id' "$result")
+	if [[ $(jq -r '.status' "$result") != Accepted ]]; then
+		xcrun notarytool log "$submission" --keychain-profile $notary_profile || true
+		fail "Apple didn't notarize ${file:t}."
+	fi
+	print -r -- "${file:t} accepted, submission $submission"
+	xcrun stapler staple -q "$target" || fail "Couldn't staple the ticket to ${target:t}."
+}
 
 if (( dry_run )); then
 	step "Skipping the notarization in a dry run"
 else
-	step "Notarizing, which usually takes a few minutes"
-	# Its exit code doesn't tell whether Apple accepted the app
-	result=$work/notarization.json
-	xcrun notarytool submit "$zip" --keychain-profile $notary_profile --wait --output-format json >|$result || fail "Couldn't submit the app to the notary service. Result: $result"
-	submission=$(jq -r '.id' "$result")
-	if [[ $(jq -r '.status' "$result") != Accepted ]]; then
-		xcrun notarytool log "$submission" --keychain-profile $notary_profile || true
-		fail "Apple didn't notarize the app."
-	fi
-	print -r -- "Accepted, submission $submission"
-	# Attaches the ticket, so macOS can check the app offline as well. That changes the app, so it's zipped again.
-	xcrun stapler staple -q "$app" || fail "Couldn't staple the ticket to the app."
+	step "Notarizing the app, which usually takes a few minutes"
+	# The notary service takes no apps, only archives of them
+	zip=$work/Driftglass.zip
+	[[ -e $zip ]] && trash "$zip"
+	ditto -c -k --sequesterRsrc --keepParent "$app" "$zip"
+	notarize "$zip" "$app"
 	spctl --assess --type execute "$app" || fail "Gatekeeper doesn't accept the app."
-	zip_app
 fi
-sha=$(shasum -a 256 "$zip" | cut -d ' ' -f 1)
+
+# MARK: Disk image
+
+step "Creating the disk image"
+dmg=$work/Driftglass.dmg
+[[ -e $dmg ]] && trash "$dmg"
+dmg_root=$work/dmg
+[[ -e $dmg_root ]] && trash "$dmg_root"
+mkdir -p "$dmg_root/.background"
+ditto "$app" "$dmg_root/Driftglass.app"
+ln -s /Applications "$dmg_root/Applications"
+# How the window looks in Finder. The layout finds the background by the names of the volume and file.
+cp dmg/background.tiff "$dmg_root/.background/background.tiff"
+cp dmg/DS_Store "$dmg_root/.DS_Store"
+# hdiutil create is deprecated, but its replacement diskutil image create leaves out the .DS_Store
+log=$work/dmg.log
+hdiutil create -volname Driftglass -srcfolder "$dmg_root" -fs HFS+ -format ULFO "$dmg" >|$log 2>&1 || fail "Couldn't create the disk image. Log: $log"
+codesign --sign "$identity" --timestamp "$dmg" || fail "Couldn't sign the disk image."
+if (( ! dry_run )); then
+	print -r -- "Notarizing it as well"
+	notarize "$dmg" "$dmg"
+	spctl --assess --type open --context context:primary-signature "$dmg" || fail "Gatekeeper doesn't accept the disk image."
+fi
+sha=$(shasum -a 256 "$dmg" | cut -d ' ' -f 1)
 
 # MARK: Feed
 
@@ -352,7 +378,7 @@ jq --tab \
 	--arg version "$feed_version" \
 	--arg build "$build" \
 	--arg info "$repo_url/releases/tag/$tag" \
-	--arg download "$repo_url/releases/download/$tag/Driftglass.zip" \
+	--arg download "$repo_url/releases/download/$tag/Driftglass.dmg" \
 	--argjson major "${min_os_parts[1]}" \
 	--argjson minor "${min_os_parts[2]:-0}" \
 	--argjson patch "${min_os_parts[3]:-0}" \
@@ -379,7 +405,7 @@ write_cask() {
 	  version "$tag"
 	  sha256 "$sha"
 
-	  url "$repo_url/releases/download/#{version}/Driftglass.zip"
+	  url "$repo_url/releases/download/#{version}/Driftglass.dmg"
 	  name "Driftglass"
 	  desc "Tidal client with a Liquid Glass interface and offline playback"
 	  homepage "$repo_url"
@@ -400,7 +426,7 @@ brew style "$work/Casks/driftglass.rb" || fail "The cask doesn't pass brew style
 
 step "Release $tag"
 print -r -- "GitHub release: $version ($build)$( (( prerelease )) && print -n ', pre-release')"
-print -r -- "Zip SHA-256:    $sha"
+print -r -- "DMG SHA-256:    $sha"
 print -r -- "Minimum macOS:  $min_os ($macos_name)"
 print -r -- ""
 print -r -- "--- GitHub release notes ---"
@@ -411,9 +437,9 @@ jq '.items[0]' "$feed"
 
 if (( dry_run )); then
 	step "Dry run: stopping before publishing"
-	print -r -- "A real run would have notarized the app, which changes its SHA-256, and would now:"
+	print -r -- "A real run would have notarized the app and the disk image, which changes its SHA-256, and would now:"
 	print -r -- "- tag HEAD as $tag and push main and the tag"
-	print -r -- "- create the GitHub release $tag with the zip"
+	print -r -- "- create the GitHub release $tag with the disk image"
 	print -r -- "- add the release to $feed_file, commit and push it"
 	print -r -- "- set the cask to $tag with SHA-256 $sha and macOS $macos_name, commit and push the tap"
 	print -r -- "- install the app to /Applications"
@@ -433,10 +459,10 @@ git push -q origin main "refs/tags/$tag"
 step "Creating the GitHub release"
 release_flags=()
 (( prerelease )) && release_flags+=--prerelease
-gh release create "$tag" "$zip" --repo "$repo" --title "$version ($build)" --notes-file "$release_body" --verify-tag $release_flags
+gh release create "$tag" "$dmg" --repo "$repo" --title "$version ($build)" --notes-file "$release_body" --verify-tag $release_flags
 mkdir -p "$work/check"
-gh release download "$tag" --repo "$repo" -p Driftglass.zip -D "$work/check" --clobber
-[[ $(shasum -a 256 "$work/check/Driftglass.zip" | cut -d ' ' -f 1) == $sha ]] || fail "The zip on GitHub doesn't match the built one."
+gh release download "$tag" --repo "$repo" -p Driftglass.dmg -D "$work/check" --clobber
+[[ $(shasum -a 256 "$work/check/Driftglass.dmg" | cut -d ' ' -f 1) == $sha ]] || fail "The disk image on GitHub doesn't match the built one."
 
 # After the release, so the app never offers a download that doesn't exist yet
 step "Adding the release to the update feed"

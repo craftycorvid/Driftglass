@@ -31,7 +31,7 @@ brew install --cask craftycorvid/tap/driftglass
 ```
 
 Or download the latest version [here](https://github.com/craftycorvid/Driftglass/releases).
-After downloading and unpacking the Driftglass.zip, move the app to the Applications folder.
+Open the downloaded Driftglass.dmg and drag the app onto the Applications folder next to it.
 
 The app is notarized by Apple, so macOS only asks for confirmation the first time you open it.
 
