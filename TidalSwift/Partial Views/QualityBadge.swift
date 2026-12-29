@@ -6,27 +6,37 @@
 //
 
 import SwiftUI
+import TidalSwiftLib
 
-/// An audio quality in a colored capsule, which is gold for Max
+/// An audio quality in a colored capsule, which is gold for Max and gray for Low
 struct QualityBadge: View {
-	/// Its name or its details, like "24-bit 96 kHz"
-	let quality: String
-	let isMax: Bool
+	/// The name of the quality or its details, like "24-bit 96 kHz"
+	let text: String
+	/// Nil for Dolby Atmos
+	let quality: AudioQuality?
 	/// Fits into a line of text
 	var isSmall = false
 	
 	var body: some View {
-		Text(quality)
+		Text(text)
 			.fontWeight(.semibold)
 			.font(isSmall ? .caption2 : .caption)
 			.lineLimit(1)
-			.foregroundStyle(isMax ? Color.qualityMaxForeground : .qualityForeground)
+			.foregroundStyle(colors.foreground)
 			.padding(.horizontal, isSmall ? 7 : 12)
 			.padding(.vertical, isSmall ? 1.5 : 0)
 			.frame(height: isSmall ? nil : 28)
-			.background(isMax ? Color.qualityMaxBackground : .qualityBackground, in: .capsule)
+			.background(colors.background, in: .capsule)
 			.accessibilityElement()
 			.accessibilityLabel("Audio Quality")
-			.accessibilityValue(quality)
+			.accessibilityValue(text)
+	}
+	
+	private var colors: (foreground: Color, background: Color) {
+		switch quality {
+		case .max: (.qualityMaxForeground, .qualityMaxBackground)
+		case .low, .medium: (.qualityLowForeground, .qualityLowBackground)
+		case .high, nil: (.qualityForeground, .qualityBackground)
+		}
 	}
 }

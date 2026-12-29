@@ -15,11 +15,13 @@ struct AudioFormat: Equatable {
 	/// Only lossless audio has one
 	let bitDepth: Int?
 	
-	/// Like "24-bit 96 kHz". Lossy audio has the bitrate of its quality instead, like "320 kbps 44.1 kHz".
+	/// Like "24-bit 96 kHz". Lossy audio only has the bitrate of its quality, like "320 kbps", as in Tidal's own apps.
 	func label(for quality: AudioQuality?) -> String {
-		let detail = bitDepth.map { "\($0)-bit" } ?? quality?.lossyBitrate.map { "\($0) kbps" }
+		if bitDepth == nil, let bitrate = quality?.lossyBitrate {
+			return "\(bitrate) kbps"
+		}
 		let kilohertz = (Double(sampleRate) / 1000).formatted(.number.precision(.fractionLength(0...2)))
-		return [detail, "\(kilohertz) kHz"].compactMap(\.self).joined(separator: " ")
+		return [bitDepth.map { "\($0)-bit" }, "\(kilohertz) kHz"].compactMap(\.self).joined(separator: " ")
 	}
 }
 

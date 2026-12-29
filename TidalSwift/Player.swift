@@ -713,7 +713,7 @@ class Player {
 		return currentIsDolbyAtmos ? "ATMOS" : currentQuality?.label ?? ""
 	}
 	
-	/// The bit depth and sample rate, like "24-bit 96 kHz", or the quality if Tidal doesn't tell them, as for Dolby Atmos.
+	/// The bit depth and sample rate, like "24-bit 96 kHz", or the bitrate of lossy audio, or the quality if Tidal doesn't tell them, as for Dolby Atmos.
 	/// Empty until the track is loaded.
 	func currentFormatString() -> String {
 		guard !queueInfo.queue.isEmpty else {

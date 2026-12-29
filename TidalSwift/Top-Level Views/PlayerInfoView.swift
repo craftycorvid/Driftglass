@@ -232,7 +232,7 @@ private struct PlaybackControls: View {
 	}
 }
 
-/// The bit depth and sample rate, with the current and the best available quality in the tooltip
+/// The bit depth and sample rate, or the bitrate of Low, with the current and the best available quality in the tooltip
 private struct QualityPill: View {
 	let player: Player
 	
@@ -243,7 +243,7 @@ private struct QualityPill: View {
 		let format = player.currentFormatString()
 		
 		if !format.isEmpty {
-			QualityBadge(quality: format, isMax: player.currentQuality == .max)
+			QualityBadge(text: format, quality: player.currentQuality)
 				.help(hasHigherMaximum ? "Current quality: \(current)\nMaximum available quality: \(maximum)" : "Current quality: \(current)")
 		}
 	}
