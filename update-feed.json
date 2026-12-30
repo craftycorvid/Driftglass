@@ -2,6 +2,20 @@
 	"url": "https://github.com/craftycorvid/Driftglass/releases",
 	"items": [
 		{
+			"title": "Driftglass 1.4.3",
+			"text": "New\n- Driftglass now comes as a disk image. Open it and drag the app onto the Applications folder.\n\nImprovements\n- The quality badge is gray for Low and shows only the bitrate, like in Tidal's own app.",
+			"minOSVersion": {
+				"majorVersion": 14,
+				"minorVersion": 0,
+				"patchVersion": 0
+			},
+			"build": "10",
+			"infoUrl": "https://github.com/craftycorvid/Driftglass/releases/tag/1.4.3-10",
+			"date": 820281614.8535261,
+			"version": "1.4.3",
+			"downloadUrl": "https://github.com/craftycorvid/Driftglass/releases/download/1.4.3-10/Driftglass.dmg"
+		},
+		{
 			"title": "Driftglass 1.4.2",
 			"text": "With the changes from TidalSwift 1.3.9\n\nImprovements\n- Adding something to My Collection or removing it shows right away, and a message tells you if it didn't work.\n- Changing your collection or what's available offline no longer reloads the whole page.\n- Videos share one window, which closes when you play music.\n- Removing an album or playlist from offline stops its downloads.\n\nFixes\n- The offline icon of a song appears as soon as the song is downloaded.\n- A repeated song no longer gets stuck at its end.",
 			"minOSVersion": {
