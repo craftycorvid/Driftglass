@@ -26,6 +26,8 @@ struct SearchView: View {
 	let player: Player
 	
 	@Environment(ViewState.self) private var viewState
+	@Environment(PageState.self) private var page
+	@Environment(\.isCompact) private var isCompact
 	
 	init(session: Session, player: Player) {
 		logger.debug("init SearchView")
@@ -34,21 +36,15 @@ struct SearchView: View {
 	}
 	
 	var body: some View {
-		@Bindable var viewState = viewState
-		
 		PageScrollView {
 			VStack(alignment: .leading, spacing: 0) {
-				Picker("Category", selection: $viewState.searchCategory) {
-					ForEach(SearchCategory.allCases, id: \.self) { category in
-						Text(category.rawValue).tag(category)
-					}
+				if !isCompact {
+					categoryPicker
+				} else if page.view.searchResponse != nil {
+					categoryButtons
 				}
-				.pickerStyle(.segmented)
-				.labelsHidden()
-				.fixedSize()
-				.padding(PAGEPADDING)
 				
-				if let response = viewState.stack.last?.searchResponse {
+				if let response = page.view.searchResponse {
 					if response.isEmpty(in: viewState.searchCategory) {
 						ContentUnavailableView("No Results", systemImage: "magnifyingglass")
 							.frame(maxWidth: .infinity)
@@ -56,12 +52,71 @@ struct SearchView: View {
 					} else {
 						results(response)
 					}
+				} else if isCompact {
+					missingResults
 				}
 			}
 			.frame(maxWidth: .infinity, alignment: .leading)
 			.padding(.bottom, PAGEPADDING)
 		}
 		.pageTitle("Search")
+	}
+	
+	private var categoryPicker: some View {
+		@Bindable var viewState = viewState
+		
+		return Picker("Category", selection: $viewState.searchCategory) {
+			ForEach(SearchCategory.allCases, id: \.self) { category in
+				Text(category.rawValue).tag(category)
+			}
+		}
+		.pickerStyle(.segmented)
+		.labelsHidden()
+		.fixedSize()
+		.padding(PAGEPADDING)
+	}
+	
+	/// The picker is too wide for an iPhone, so these scroll to the side
+	private var categoryButtons: some View {
+		ScrollView(.horizontal) {
+			HStack(spacing: 8) {
+				ForEach(SearchCategory.allCases, id: \.self) { category in
+					let isSelected = category == viewState.searchCategory
+					Button(category.rawValue) {
+						viewState.searchCategory = category
+					}
+					.tint(isSelected ? .accentColor : .secondary)
+					.accessibilityAddTraits(isSelected ? .isSelected : [])
+				}
+			}
+			.buttonStyle(.bordered)
+			.buttonBorderShape(.capsule)
+			.padding(.horizontal, PAGEPADDING)
+		}
+		.scrollIndicators(.never)
+		.padding(.vertical, 12)
+	}
+	
+	/// The search field hides the toolbar, which shows the loading state elsewhere
+	private var missingResults: some View {
+		Group {
+			switch page.view.loadingState {
+			case .loading:
+				ProgressView()
+			case .successful:
+				ContentUnavailableView("Find Music", systemImage: "magnifyingglass", description: Text("Artists, albums, tracks, playlists and videos"))
+			case .error:
+				ContentUnavailableView {
+					Label("Couldn't Search", systemImage: "wifi.exclamationmark")
+				} actions: {
+					Button("Try Again") {
+						viewState.refreshCurrentView()
+					}
+				}
+			}
+		}
+		.frame(maxWidth: .infinity)
+		.padding(.top, 60)
 	}
 	
 	@ViewBuilder
@@ -176,15 +231,20 @@ private struct ArtistResultCard: View {
 	
 	@Environment(ViewState.self) private var viewState
 	@Environment(FavoritesState.self) private var favoritesState
+	@Environment(\.isCompact) private var isCompact
+	
+	private var pictureSize: CGFloat {
+		isCompact ? 72 : 112
+	}
 	
 	var body: some View {
-		HStack(spacing: 20) {
-			CoverThumbnail(url: artist.pictureUrl(session: session, resolution: 320), size: 112, cornerRadius: 56)
+		HStack(spacing: isCompact ? 14 : 20) {
+			CoverThumbnail(url: artist.pictureUrl(session: session, resolution: 320), size: pictureSize, cornerRadius: pictureSize / 2)
 			VStack(alignment: .leading, spacing: 4) {
 				Text("Artist")
 					.foregroundStyle(.secondaryText)
 				Text(artist.name)
-					.font(.largeTitle.bold())
+					.font(isCompact ? .title3.bold() : .largeTitle.bold())
 					.lineLimit(2)
 			}
 			Spacer(minLength: 0)
@@ -192,6 +252,7 @@ private struct ArtistResultCard: View {
 				Button("Play", systemImage: "play.fill") {
 					player.add(artist: artist, .now)
 				}
+				.labelStyle(PlayLabelStyle(showsTitle: !isCompact))
 				.buttonStyle(.borderedProminent)
 				FavoriteButton(isFavorite: favoritesState.contains(artist: artist)) {
 					try await favoritesState.addArtist(artistId: artist.id)
@@ -210,6 +271,19 @@ private struct ArtistResultCard: View {
 		})
 		.contextMenu {
 			ArtistContextMenu(artist: artist, session: session, player: player)
+		}
+	}
+}
+
+private struct PlayLabelStyle: LabelStyle {
+	let showsTitle: Bool
+	
+	func makeBody(configuration: Configuration) -> some View {
+		if showsTitle {
+			Label(configuration)
+		} else {
+			Label(configuration)
+				.labelStyle(.iconOnly)
 		}
 	}
 }
@@ -241,7 +315,7 @@ private struct AlbumResultCard: View {
 			Spacer(minLength: 0)
 		}
 		.padding(8)
-		.onTapGesture(count: 2) {
+		.onDoubleClick {
 			player.add(album: album, .now)
 		}
 		.modifier(ResultCard(cornerRadius: 14) {

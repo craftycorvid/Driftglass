@@ -145,7 +145,8 @@ private struct FittingLayout: Layout {
 #endif
 
 #if !os(visionOS)
-private struct InfoSheetBackground: View {
+/// Glass in the colors of the artwork
+struct InfoSheetBackground: View {
 	let artworkUrl: URL?
 	
 	@Environment(\.colorScheme) private var colorScheme

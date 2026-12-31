@@ -16,30 +16,50 @@ struct DetailHeader<Cover: View, Info: View, Actions: View>: View {
 	@ViewBuilder let info: Info
 	@ViewBuilder let actions: Actions
 	
+	@Environment(\.isCompact) private var isCompact
+	
 	var body: some View {
-		HStack(alignment: .center, spacing: 24) {
-			cover
-				.frame(width: 180, height: 180)
-				.clipShape(isRound ? AnyShape(.circle) : AnyShape(.rect(cornerRadius: CORNERRADIUS)))
-			VStack(alignment: .leading, spacing: 4) {
-				Text(title)
-					.font(.largeTitle.bold())
-					.lineLimit(2)
-					.help(title)
-					.accessibilityAddTraits(.isHeader)
-				info
-				HStack(spacing: 8) {
-					actions
-				}
-				.labelStyle(.iconOnly)
-				.buttonStyle(.bordered)
-				.buttonBorderShape(.circle)
-				.controlSize(.large)
-				.padding(.top, 8)
+		if isCompact {
+			VStack(spacing: 16) {
+				cover(size: 220)
+				details(alignment: .center)
+					.multilineTextAlignment(.center)
 			}
-			Spacer(minLength: 0)
+			.frame(maxWidth: .infinity)
+			.padding(PAGEPADDING)
+		} else {
+			HStack(alignment: .center, spacing: 24) {
+				cover(size: 180)
+				details(alignment: .leading)
+				Spacer(minLength: 0)
+			}
+			.padding(PAGEPADDING)
 		}
-		.padding(PAGEPADDING)
+	}
+	
+	private func cover(size: CGFloat) -> some View {
+		cover
+			.frame(width: size, height: size)
+			.clipShape(isRound ? AnyShape(.circle) : AnyShape(.rect(cornerRadius: CORNERRADIUS)))
+	}
+	
+	private func details(alignment: HorizontalAlignment) -> some View {
+		VStack(alignment: alignment, spacing: 4) {
+			Text(title)
+				.font(isCompact ? .title.bold() : .largeTitle.bold())
+				.lineLimit(2)
+				.help(title)
+				.accessibilityAddTraits(.isHeader)
+			info
+			HStack(spacing: 8) {
+				actions
+			}
+			.labelStyle(.iconOnly)
+			.buttonStyle(.bordered)
+			.buttonBorderShape(.circle)
+			.controlSize(.large)
+			.padding(.top, 8)
+		}
 	}
 }
 

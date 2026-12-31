@@ -20,6 +20,18 @@ struct SidePanelView: View {
 	let player: Player
 	
 	var body: some View {
+		SidePanelContent(panel: panel, session: session, player: player)
+			.clipShape(.rect(cornerRadius: 20))
+			.glassSurface(in: RoundedRectangle(cornerRadius: 20))
+	}
+}
+
+struct SidePanelContent: View {
+	let panel: SidePanel
+	let session: Session
+	let player: Player
+	
+	var body: some View {
 		Group {
 			switch panel {
 			case .queue:
@@ -29,8 +41,6 @@ struct SidePanelView: View {
 			}
 		}
 		.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-		.clipShape(.rect(cornerRadius: 20))
-		.glassSurface(in: RoundedRectangle(cornerRadius: 20))
 	}
 }
 

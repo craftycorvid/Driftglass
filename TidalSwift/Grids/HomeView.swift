@@ -14,6 +14,7 @@ struct HomeView: View {
 	let player: Player
 	
 	@Environment(ViewState.self) private var viewState
+	@Environment(PageState.self) private var page
 	
 	var body: some View {
 		@Bindable var viewState = viewState
@@ -44,7 +45,7 @@ struct HomeView: View {
 					.id(content.loadDate)
 				} else {
 					Group {
-						if viewState.stack.last?.loadingState == .error {
+						if page.view.loadingState == .error {
 							ContentUnavailableView {
 								Label("Couldn't Load Home", systemImage: "wifi.exclamationmark")
 							} actions: {

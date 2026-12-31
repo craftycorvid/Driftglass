@@ -17,6 +17,7 @@ struct AlbumView: View {
 	let player: Player
 	
 	@Environment(ViewState.self) private var viewState
+	@Environment(PageState.self) private var page
 	@Environment(Offline.self) private var offline
 	@Environment(FavoritesState.self) private var favoritesState
 	
@@ -25,8 +26,8 @@ struct AlbumView: View {
 	
 	var body: some View {
 		PageScrollView {
-			if let album = viewState.stack.last?.album,
-			   let tracks = viewState.stack.last?.tracks {
+			if let album = page.view.album,
+			   let tracks = page.view.tracks {
 				VStack(alignment: .leading, spacing: 0) {
 					header(album)
 					VStack(alignment: .leading, spacing: 28) {
@@ -38,25 +39,25 @@ struct AlbumView: View {
 				.padding(.bottom, PAGEPADDING)
 			}
 		}
-		.pageTitle(viewState.stack.last?.album?.title ?? "Album")
+		.pageTitle(page.view.album?.title ?? "Album", isInHeader: true)
 	}
 	
 	@ViewBuilder
 	private func sections(_ album: Album) -> some View {
-		let view = viewState.stack.last
-		CardShelfSection(title: "Other Versions", items: view?.albums ?? []) { version in
+		let view = page.view
+		CardShelfSection(title: "Other Versions", items: view.albums ?? []) { version in
 			AlbumGridItem(album: version, showArtists: false, showReleaseDate: true, session: session, player: player)
 		}
 		// Tidal lists any compilations as more albums by Various Artists
 		if let artist = album.artists?.first ?? album.artist, artist.name != "Various Artists" {
-			CardShelfSection(title: "More Albums by \(artist.name)", items: view?.albumsMoreByArtist ?? []) { album in
+			CardShelfSection(title: "More Albums by \(artist.name)", items: view.albumsMoreByArtist ?? []) { album in
 				AlbumGridItem(album: album, showArtists: false, showReleaseDate: true, session: session, player: player)
 			}
 		}
-		CardShelfSection(title: "Related Albums", items: view?.albumsRelated ?? []) { album in
+		CardShelfSection(title: "Related Albums", items: view.albumsRelated ?? []) { album in
 			AlbumGridItem(album: album, showArtists: true, session: session, player: player)
 		}
-		CardShelfSection(title: "Related Artists", items: view?.artists ?? []) { artist in
+		CardShelfSection(title: "Related Artists", items: view.artists ?? []) { artist in
 			ArtistGridItem(artist: artist, session: session, player: player)
 		}
 	}

@@ -29,6 +29,7 @@ private struct IconButtonLabel: View {
 	let isActive: Bool
 	
 	@Environment(\.isEnabled) private var isEnabled
+	@Environment(\.isCompact) private var isCompact
 	@State private var isHovered = false
 	
 	var body: some View {
@@ -36,7 +37,8 @@ private struct IconButtonLabel: View {
 			.labelStyle(.iconOnly)
 			.frame(width: size, height: size)
 			.background(.primary.opacity(backgroundOpacity), in: .circle)
-			.contentShape(.circle)
+			// A finger needs more space than a pointer
+			.contentShape(Circle().inset(by: isCompact ? min((size - 44) / 2, 0) : 0))
 			.opacity(isEnabled ? 1 : 0.4)
 			.onHover { hovering in
 				isHovered = hovering

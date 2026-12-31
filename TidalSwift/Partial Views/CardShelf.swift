@@ -73,6 +73,7 @@ struct CardShelfSection<Item: Identifiable, Card: View>: View {
 	@State private var width: CGFloat?
 	@State private var visibleCards = 0..<0
 	@Environment(PageState.self) private var page
+	@Environment(\.isCompact) private var isCompact
 	@Environment(\.accessibilityReduceMotion) private var reduceMotion
 	
 	private let columns = [GridItem(.adaptive(minimum: CardShelfLayout.cardWidth, maximum: CardShelfLayout.cardWidth), spacing: CardShelfLayout.spacing, alignment: .top)]
@@ -103,7 +104,8 @@ struct CardShelfSection<Item: Identifiable, Card: View>: View {
 						actionTitle: showsAll ? "Show Less" : "Show All",
 						action: canShowAll ? { page.toggle(sectionId) } : nil,
 						controls: {
-							if needsMoreSpace && !showsAll {
+							// A finger can scroll the row itself
+							if needsMoreSpace && !showsAll && !isCompact {
 								scrollButtons(scrollView)
 							}
 						}

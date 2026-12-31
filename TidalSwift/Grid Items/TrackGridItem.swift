@@ -39,7 +39,7 @@ struct TrackGridItem: View {
 				.foregroundStyle(.secondaryText)
 		}
 		.help("\(track.title) – \(track.artists.formArtistString())")
-		.onTapGesture(count: 2, perform: play)
+		.onDoubleClick(perform: play)
 		.onTapGesture(count: 1, perform: open)
 		.accessibilityElement(children: .combine)
 		.accessibilityAddTraits(.isButton)

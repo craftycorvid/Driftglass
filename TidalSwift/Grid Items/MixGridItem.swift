@@ -30,7 +30,7 @@ struct MixGridItem: View {
 				.font(.callout)
 				.foregroundStyle(.secondaryText)
 		}
-		.onTapGesture(count: 2, perform: play)
+		.onDoubleClick(perform: play)
 		.onTapGesture(count: 1, perform: open)
 		.accessibilityElement(children: .combine)
 		.accessibilityAddTraits(.isButton)

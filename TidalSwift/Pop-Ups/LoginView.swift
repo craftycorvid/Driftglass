@@ -364,7 +364,11 @@ struct LoginView: View {
 		loginInfo.addingKind = nil
 		loginInfo.showModal = false
 		if isFirstLogin {
-			viewState.push(view: TidalSwiftView(viewType: .favoriteTracks))
+			if viewState.tab == nil {
+				viewState.push(view: TidalSwiftView(viewType: .favoriteTracks))
+			} else {
+				viewState.refreshCurrentView()
+			}
 		}
 	}
 }

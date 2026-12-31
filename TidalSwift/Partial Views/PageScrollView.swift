@@ -17,9 +17,11 @@ struct PageScrollView<Content: View>: View {
 	
 	@Environment(ViewState.self) private var viewState
 	@Environment(PageState.self) private var page
+	@Environment(\.isCompact) private var isCompact
 	
 	var body: some View {
-		if #available(macOS 15.0, iOS 18.0, visionOS 2.0, *) {
+		// With a tab bar, the pages below the visible one stay as they are
+		if !isCompact, #available(macOS 15.0, iOS 18.0, visionOS 2.0, *) {
 			RestoredScrollView(axis: axis, offset: page.scrollOffsets[id] ?? 0) { offset in
 				// A page that's just been left loses its content before it disappears, which scrolls it to the start
 				if viewState.pages.last === page {

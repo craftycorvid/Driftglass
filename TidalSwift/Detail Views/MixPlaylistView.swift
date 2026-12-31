@@ -14,10 +14,11 @@ struct MixPlaylistView: View {
 	let player: Player
 	
 	@Environment(ViewState.self) private var viewState
+	@Environment(PageState.self) private var page
 	
 	var body: some View {
 		PageScrollView {
-			if let mix = viewState.stack.last?.mix, let tracks = viewState.stack.last?.tracks {
+			if let mix = page.view.mix, let tracks = page.view.tracks {
 				VStack(alignment: .leading, spacing: 0) {
 					DetailHeader(title: mix.title) {
 						cover(of: mix)
@@ -30,13 +31,13 @@ struct MixPlaylistView: View {
 						EmptyView()
 					}
 					TrackList(tracks: tracks, showCover: true, showAlbumTrackNumber: false,
-							  showArtist: true, showAlbum: true, playlist: nil, source: (viewState.stack.last?.mix?.id).map(PlaySource.mix),
+							  showArtist: true, showAlbum: true, playlist: nil, source: (page.view.mix?.id).map(PlaySource.mix),
 							  session: session, player: player)
 				}
 				.padding(.bottom, PAGEPADDING)
 			}
 		}
-		.pageTitle(viewState.stack.last?.mix?.title ?? "Mix")
+		.pageTitle(page.view.mix?.title ?? "Mix", isInHeader: true)
 	}
 	
 	@ViewBuilder

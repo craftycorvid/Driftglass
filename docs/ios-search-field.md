@@ -1,6 +1,8 @@
 # iOS Search Field
 
-The toolbar's search field doesn't handle Esc or keyboard dismissal properly on iOS. Analysis from September 2026; nothing implemented yet. Updated December 2026, when the field moved from the sidebar to the toolbar.
+The toolbar's search field doesn't handle Esc or keyboard dismissal properly on iOS. Analysis from September 2026; nothing implemented yet. Updated December 2026, when the field moved from the sidebar to the toolbar, and when iPhones got a tab bar.
+
+This is only about the layout with the sidebar, on iPad and visionOS. With the tab bar, `SearchBar` in `TidalSwift/Top-Level Views/TabsView.swift` uses `.searchable` in the Search tab, similar to option 2.
 
 ## Current state
 

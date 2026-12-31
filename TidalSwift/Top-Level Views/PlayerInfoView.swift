@@ -170,57 +170,73 @@ private struct TrackInfoView: View {
 	}
 }
 
-private struct PlaybackControls: View {
+struct PlaybackControls: View {
 	let player: Player
 	
 	@Environment(PlaybackInfo.self) private var playbackInfo
 	@Environment(QueueInfo.self) private var queueInfo
+	@Environment(\.isCompact) private var isCompact
 	
 	var body: some View {
-		VStack(spacing: 2) {
-			HStack(spacing: 10) {
-				Button("Shuffle", systemImage: "shuffle") {
-					playbackInfo.shuffle.toggle()
-				}
-				.foregroundStyle(playbackInfo.shuffle ? AnyShapeStyle(Color.playingHighlight) : AnyShapeStyle(.secondaryText))
-				.accessibilityAddTraits(playbackInfo.shuffle ? .isSelected : [])
-				.help("Shuffle")
-				Group {
-					Button("Previous", systemImage: "backward.fill") {
-						player.previous()
-					}
-					Button(playbackInfo.playing ? "Pause" : "Play", systemImage: playbackInfo.playing ? "pause.fill" : "play.fill") {
-						player.togglePlay()
-					}
-					.font(.title)
-					.buttonStyle(.icon(size: 38))
-					Button("Next", systemImage: "forward.fill") {
-						player.next()
-					}
-				}
-				.font(.title3)
-				.disabled(queueInfo.queue.isEmpty)
-				Button("Repeat", systemImage: playbackInfo.repeatState == .single ? "repeat.1" : "repeat") {
-					player.playbackInfo.repeatState = player.playbackInfo.repeatState.next()
-					logger.debug("Repeat: \(String(describing: player.playbackInfo.repeatState))")
-				}
-				.foregroundStyle(playbackInfo.repeatState == .off ? AnyShapeStyle(.secondaryText) : AnyShapeStyle(Color.playingHighlight))
-				.accessibilityValue(repeatStateAccessibilityValue)
-				.help("Repeat")
+		if isCompact {
+			VStack(spacing: 20) {
+				timeline
+				buttons
 			}
-			.buttonStyle(.icon())
-			HStack(spacing: 8) {
-				Text(playbackInfo.elapsedTime)
-					.frame(minWidth: 32, alignment: .trailing)
-				ProgressBar(player: player)
-				Text(playbackInfo.totalTime)
-					.frame(minWidth: 32, alignment: .leading)
+		} else {
+			VStack(spacing: 2) {
+				buttons
+				timeline
 			}
-			.font(.caption.monospacedDigit())
-			.foregroundStyle(.secondaryText)
-			.opacity(queueInfo.queue.isEmpty ? 0.5 : 1)
-			.disabled(queueInfo.queue.isEmpty)
 		}
+	}
+	
+	private var buttons: some View {
+		HStack(spacing: isCompact ? 14 : 10) {
+			Button("Shuffle", systemImage: "shuffle") {
+				playbackInfo.shuffle.toggle()
+			}
+			.foregroundStyle(playbackInfo.shuffle ? AnyShapeStyle(Color.playingHighlight) : AnyShapeStyle(.secondaryText))
+			.accessibilityAddTraits(playbackInfo.shuffle ? .isSelected : [])
+			.help("Shuffle")
+			Group {
+				Button("Previous", systemImage: "backward.fill") {
+					player.previous()
+				}
+				Button(playbackInfo.playing ? "Pause" : "Play", systemImage: playbackInfo.playing ? "pause.fill" : "play.fill") {
+					player.togglePlay()
+				}
+				.font(isCompact ? .largeTitle : .title)
+				.buttonStyle(.icon(size: isCompact ? 64 : 38))
+				Button("Next", systemImage: "forward.fill") {
+					player.next()
+				}
+			}
+			.font(isCompact ? .title : .title3)
+			.disabled(queueInfo.queue.isEmpty)
+			Button("Repeat", systemImage: playbackInfo.repeatState == .single ? "repeat.1" : "repeat") {
+				player.playbackInfo.repeatState = player.playbackInfo.repeatState.next()
+				logger.debug("Repeat: \(String(describing: player.playbackInfo.repeatState))")
+			}
+			.foregroundStyle(playbackInfo.repeatState == .off ? AnyShapeStyle(.secondaryText) : AnyShapeStyle(Color.playingHighlight))
+			.accessibilityValue(repeatStateAccessibilityValue)
+			.help("Repeat")
+		}
+		.buttonStyle(.icon(size: isCompact ? 48 : 30))
+	}
+	
+	private var timeline: some View {
+		HStack(spacing: 8) {
+			Text(playbackInfo.elapsedTime)
+				.frame(minWidth: 32, alignment: .trailing)
+			ProgressBar(player: player)
+			Text(playbackInfo.totalTime)
+				.frame(minWidth: 32, alignment: .leading)
+		}
+		.font(.caption.monospacedDigit())
+		.foregroundStyle(.secondaryText)
+		.opacity(queueInfo.queue.isEmpty ? 0.5 : 1)
+		.disabled(queueInfo.queue.isEmpty)
 	}
 	
 	private var repeatStateAccessibilityValue: LocalizedStringResource {
@@ -233,7 +249,7 @@ private struct PlaybackControls: View {
 }
 
 /// The bit depth and sample rate, or the bitrate of Low, with the current and the best available quality in the tooltip
-private struct QualityPill: View {
+struct QualityPill: View {
 	let player: Player
 	
 	var body: some View {
@@ -254,6 +270,7 @@ private struct ProgressBar: View {
 	
 	@Environment(PlaybackInfo.self) private var playbackInfo
 	@Environment(\.colorScheme) private var colorScheme: ColorScheme
+	@Environment(\.isCompact) private var isCompact
 	
 	@State private var showsLoading = false
 	
@@ -279,7 +296,8 @@ private struct ProgressBar: View {
 				}
 			}
 			.clipShape(.rect(cornerRadius: 3))
-			.contentShape(.rect)
+			// A finger needs more space than a pointer
+			.contentShape(Rectangle().inset(by: isCompact ? -18 : 0))
 			.gesture(
 				DragGesture(minimumDistance: 0)
 					.onChanged { value in

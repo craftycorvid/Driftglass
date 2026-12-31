@@ -13,6 +13,8 @@ struct ArtistGrid: View {
 	let artists: [Artist]
 	let session: Session
 	let player: Player
+	
+	@Environment(\.isCompact) private var isCompact
 	/// Artists with the same ID are equal, so without this, the view wouldn't update if only their pictures change
 	private let pictureUrls: [URL?]
 	
@@ -24,7 +26,7 @@ struct ArtistGrid: View {
 	}
 	
 	var body: some View {
-		LazyVGrid(columns: .cards, alignment: .leading, spacing: 24) {
+		LazyVGrid(columns: .cards(isCompact: isCompact), alignment: .leading, spacing: 24) {
 			ForEach(artists) { artist in
 				ArtistGridItem(artist: artist, session: session, player: player)
 			}

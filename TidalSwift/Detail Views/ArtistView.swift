@@ -15,7 +15,6 @@ private let logger = Logger(category: "ArtistView")
 struct ArtistView: View {
 	let session: Session
 	let player: Player
-	let viewState: ViewState
 	
 	var artist: Artist?
 	private var topTracks: [Track] = []
@@ -32,47 +31,45 @@ struct ArtistView: View {
 	
 	private let shortTopTrackCount = 5
 	
+	@Environment(ViewState.self) private var viewState
 	@Environment(FavoritesState.self) private var favoritesState
 	@Environment(PageState.self) private var page
 	
-	init(session: Session, player: Player, viewState: ViewState) {
+	init(session: Session, player: Player, view: TidalSwiftView) {
 		self.session = session
 		self.player = player
-		self.viewState = viewState
 		
-		if let view = viewState.stack.last {
-			if let artist = view.artist {
-				self.artist = artist
-			}
-			if let topTracks = view.tracks {
-				self.topTracks = topTracks
-			}
-			if let albums = view.albums {
-				self.albums = albums
-			}
-			if let epsAndSingles = view.albumsEpsAndSingles {
-				self.epsAndSingles = epsAndSingles
-			}
-			if let liveAlbums = view.albumsLive {
-				self.liveAlbums = liveAlbums
-			}
-			if let compilations = view.albumsCompilations {
-				self.compilations = compilations
-			}
-			if let playlists = view.playlists {
-				self.playlists = playlists
-			}
-			if let appearances = view.albumsAppearances {
-				self.appearances = appearances
-			}
-			if let videos = view.videos {
-				self.videos = videos
-			}
-			if let fansAlsoLike = view.artists {
-				self.fansAlsoLike = fansAlsoLike
-			}
-			pictureUrls = ([artist].compactMap(\.self) + fansAlsoLike).map { $0.pictureUrl(session: session, resolution: 320) }
+		if let artist = view.artist {
+			self.artist = artist
 		}
+		if let topTracks = view.tracks {
+			self.topTracks = topTracks
+		}
+		if let albums = view.albums {
+			self.albums = albums
+		}
+		if let epsAndSingles = view.albumsEpsAndSingles {
+			self.epsAndSingles = epsAndSingles
+		}
+		if let liveAlbums = view.albumsLive {
+			self.liveAlbums = liveAlbums
+		}
+		if let compilations = view.albumsCompilations {
+			self.compilations = compilations
+		}
+		if let playlists = view.playlists {
+			self.playlists = playlists
+		}
+		if let appearances = view.albumsAppearances {
+			self.appearances = appearances
+		}
+		if let videos = view.videos {
+			self.videos = videos
+		}
+		if let fansAlsoLike = view.artists {
+			self.fansAlsoLike = fansAlsoLike
+		}
+		pictureUrls = ([artist].compactMap(\.self) + fansAlsoLike).map { $0.pictureUrl(session: session, resolution: 320) }
 	}
 	
 	var body: some View {
@@ -93,7 +90,7 @@ struct ArtistView: View {
 					.padding(PAGEPADDING)
 			}
 		}
-		.pageTitle(artist?.name ?? "Artist")
+		.pageTitle(artist?.name ?? "Artist", isInHeader: true)
 	}
 	
 	private func header(_ artist: Artist) -> some View {

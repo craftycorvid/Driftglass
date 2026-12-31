@@ -368,11 +368,12 @@ final class TidalSwiftAppModel {
 	private func restoreViewState() {
 		if let data = UserDefaults.standard.data(forKey: "ViewStateStack") {
 			if let tempStack = try? JSONDecoder().decode([TidalSwiftView].self, from: data) {
-				viewState.stack = tempStack
+				viewState.restore(tempStack)
 			}
 		}
 		
-		if let searchTerm = UserDefaults.standard.string(forKey: "SearchTerm") {
+		// Only the results on the stack need it
+		if viewState.stack.contains(where: { $0.viewType == .search }), let searchTerm = UserDefaults.standard.string(forKey: "SearchTerm") {
 			viewState.searchTerm = searchTerm
 			viewState.lastSearchTerm = searchTerm
 		}
@@ -745,6 +746,7 @@ final class TidalSwiftAppModel {
 		Task {
 			offline.removeAll()
 			viewState.clearEverything()
+			viewState.refreshCurrentView()
 		}
 	}
 }

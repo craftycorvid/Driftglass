@@ -16,6 +16,8 @@ struct AlbumGrid: View {
 	let session: Session
 	let player: Player
 	
+	@Environment(\.isCompact) private var isCompact
+	
 	init(albums: [Album], showArtists: Bool, showReleaseDate: Bool = false, session: Session, player: Player) {
 		self.albums = albums
 		self.showArtists = showArtists
@@ -26,7 +28,7 @@ struct AlbumGrid: View {
 	}
 	
 	var body: some View {
-		LazyVGrid(columns: .cards, alignment: .leading, spacing: 24) {
+		LazyVGrid(columns: .cards(isCompact: isCompact), alignment: .leading, spacing: 24) {
 			ForEach(albums) { album in
 				AlbumGridItem(album: album, showArtists: showArtists, showReleaseDate: showReleaseDate, session: session, player: player)
 			}

@@ -42,7 +42,7 @@ struct ArtistGridItem: View {
 				.fontWeight(.medium)
 		}
 		.help(artist.name)
-		.onTapGesture(count: 2, perform: play)
+		.onDoubleClick(perform: play)
 		.onTapGesture(count: 1, perform: open)
 		.accessibilityElement(children: .combine)
 		.accessibilityAddTraits(.isButton)

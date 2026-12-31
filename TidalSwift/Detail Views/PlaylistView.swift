@@ -16,18 +16,18 @@ struct PlaylistView: View {
 	let session: Session
 	let player: Player
 	
-	@Environment(ViewState.self) private var viewState
+	@Environment(PageState.self) private var page
 	@Environment(Offline.self) private var offline
 	@Environment(FavoritesState.self) private var favoritesState
 	
 	private var isUserPlaylist: Bool {
-		viewState.stack.last?.playlist?.creator.id == session.userId
+		page.view.playlist?.creator.id == session.userId
 	}
 	
 	var body: some View {
 		PageScrollView {
-			if let items = viewState.stack.last?.playlistItems,
-			   let playlist = viewState.stack.last?.playlist {
+			if let items = page.view.playlistItems,
+			   let playlist = page.view.playlist {
 				VStack(alignment: .leading, spacing: 0) {
 					header(playlist)
 					TrackList(items: items, showCover: true, showAlbumTrackNumber: false,
@@ -37,7 +37,7 @@ struct PlaylistView: View {
 				.padding(.bottom, PAGEPADDING)
 			}
 		}
-		.pageTitle(viewState.stack.last?.playlist?.title ?? "Playlist")
+		.pageTitle(page.view.playlist?.title ?? "Playlist", isInHeader: true)
 	}
 	
 	private func header(_ playlist: Playlist) -> some View {

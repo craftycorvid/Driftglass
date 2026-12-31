@@ -15,9 +15,11 @@ struct FeedView: View {
 	let player: Player
 	
 	@Environment(ViewState.self) private var viewState
+	@Environment(PageState.self) private var page
+	@Environment(\.isCompact) private var isCompact
 	
 	private var albums: [Album]? {
-		let albums = viewState.stack.last?.albums
+		let albums = page.view.albums
 		return viewState.feedIncludesEps ? albums : albums?.filter { $0.type == "ALBUM" }
 	}
 	
@@ -33,11 +35,17 @@ struct FeedView: View {
 		.pageTitle("Feed", subtitle: albums.map { countText($0.count, viewState.feedIncludesEps ? "Release" : "Album") } ?? "")
 		.toolbar {
 			ToolbarItem {
-				Toggle("Include EPs and Singles", isOn: $viewState.feedIncludesEps)
-					#if os(macOS)
-					.toggleStyle(.checkbox)
-					#endif
-					.padding(.horizontal, 8)
+				if isCompact {
+					Menu("Filter", systemImage: "line.3.horizontal.decrease") {
+						Toggle("Include EPs and Singles", isOn: $viewState.feedIncludesEps)
+					}
+				} else {
+					Toggle("Include EPs and Singles", isOn: $viewState.feedIncludesEps)
+						#if os(macOS)
+						.toggleStyle(.checkbox)
+						#endif
+						.padding(.horizontal, 8)
+				}
 			}
 		}
 	}

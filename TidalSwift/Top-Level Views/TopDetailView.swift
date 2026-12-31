@@ -23,7 +23,37 @@ struct TopDetailView: View {
 		self.player = player
 	}
 	
+	#if os(iOS)
+	@Environment(\.horizontalSizeClass) private var horizontalSizeClass
+	
+	/// An iPhone always has a tab bar, also if it's wide enough for the sidebar in landscape. On an iPad it depends on the size of the window.
+	private var hasTabs: Bool {
+		UIDevice.current.userInterfaceIdiom == .phone || horizontalSizeClass == .compact
+	}
+	#endif
+	
 	var body: some View {
+		#if os(iOS)
+		Group {
+			if hasTabs {
+				TabsView(session: session, player: player)
+			} else {
+				splitView
+			}
+		}
+		.onChange(of: hasTabs, initial: true) {
+			if hasTabs {
+				viewState.useTabs()
+			} else {
+				viewState.useSidebar()
+			}
+		}
+		#else
+		splitView
+		#endif
+	}
+	
+	private var splitView: some View {
 		let selectionBinding = Binding<ViewType?>(
 			get: { viewState.stack.last?.viewType },
 			set: { newValue in
@@ -64,20 +94,17 @@ private struct SidebarView: View {
 				Label("Feed", systemImage: "bell").tag(ViewType.feed)
 			}
 			Section {
-				Label("Playlists", systemImage: "music.note.list").tag(ViewType.favoritePlaylists)
-				Label("Albums", systemImage: "square.stack").tag(ViewType.favoriteAlbums)
-				Label("Tracks", systemImage: "music.note").tag(ViewType.favoriteTracks)
-				Label("Videos", systemImage: "play.rectangle").tag(ViewType.favoriteVideos)
-				Label("Artists", systemImage: "music.mic").tag(ViewType.favoriteArtists)
+				ForEach(LibraryPage.collection) { page in
+					Label(page.title, systemImage: page.systemImage).tag(page.viewType)
+				}
 			} header: {
 				SidebarHeader("Collection")
 			}
 			if showsOffline {
 				Section {
-					Label("Playlists", systemImage: "music.note.list").tag(ViewType.offlinePlaylists)
-					Label("Albums", systemImage: "square.stack").tag(ViewType.offlineAlbums)
-					Label("Tracks", systemImage: "music.note").tag(ViewType.offlineTracks)
-					Label("Videos", systemImage: "play.rectangle").tag(ViewType.offlineVideos)
+					ForEach(LibraryPage.offline) { page in
+						Label(page.title, systemImage: page.systemImage).tag(page.viewType)
+					}
 				} header: {
 					SidebarHeader("Offline")
 				}
@@ -171,7 +198,7 @@ extension FocusedValues {
 	@Entry var searchField: SearchFieldState?
 }
 
-/// Stays a text field instead of `.searchable`, see docs/ios-search-field.md
+/// Stays a text field instead of `.searchable`, which only the layout with tabs uses, see docs/ios-search-field.md
 private struct SearchField: View {
 	@Binding var selection: ViewType?
 	@Bindable var state: SearchFieldState
@@ -318,7 +345,7 @@ private struct DetailView: View {
 	
 	var body: some View {
 		HStack(spacing: 0) {
-			PageView(session: session, player: player)
+			visiblePage
 				.frame(maxWidth: .infinity, maxHeight: .infinity)
 				// Next to the page instead of around it, as its items would otherwise come before those of the page
 				.overlay {
@@ -359,6 +386,15 @@ private struct DetailView: View {
 		}
 	}
 	
+	@ViewBuilder private var visiblePage: some View {
+		if let page = viewState.pages.last {
+			PageView(page: page, session: session, player: player)
+		} else {
+			Color.clear
+				.pageTitle("Driftglass")
+		}
+	}
+	
 	@ToolbarContentBuilder private var searchToolbar: some ToolbarContent {
 		toolbarSpacer
 		ToolbarItem {
@@ -378,70 +414,56 @@ private struct DetailView: View {
 	}
 }
 
-/// The view on top of the stack
-private struct PageView: View {
+struct PageView: View {
+	let page: PageState
 	let session: Session
 	let player: Player
 	
-	@Environment(ViewState.self) private var viewState
-	
 	var body: some View {
 		Group {
-			if let viewType = viewState.stack.last?.viewType, let page = viewState.pages.last {
-				Group {
-					// Search
-					if viewType == .search {
-						SearchView(session: session, player: player)
-					}
-					
-					// Discover
-					else if viewType == .home {
-						HomeView(session: session, player: player)
-					} else if viewType == .feed {
-						FeedView(session: session, player: player)
-					}
-					
-					// Favorites
-					else if viewType == .favoritePlaylists || viewType == .playlistFolder {
-						FavoritePlaylists(session: session, player: player)
-					} else if viewType == .favoriteAlbums {
-						FavoriteAlbums(session: session, player: player)
-					} else if viewType == .favoriteTracks {
-						FavoriteTracks(session: session, player: player)
-					} else if viewType == .favoriteVideos {
-						FavoriteVideos(session: session, player: player)
-					} else if viewType == .favoriteArtists {
-						FavoriteArtists(session: session, player: player)
-					}
-					
-					else if viewType == .offlinePlaylists {
-						OfflinePlaylistsView(session: session, player: player)
-					} else if viewType == .offlineAlbums {
-						OfflineAlbumsView(session: session, player: player)
-					} else if viewType == .offlineTracks {
-						OfflineTracksView(session: session, player: player)
-					} else if viewType == .offlineVideos {
-						OfflineVideosView(session: session, player: player)
-					}
-					
-					// Single Things
-					else if viewType == .artist {
-						ArtistView(session: session, player: player, viewState: viewState)
-					} else if viewType == .album {
-						AlbumView(session: session, player: player)
-					} else if viewType == .playlist {
-						PlaylistView(session: session, player: player)
-					} else if viewType == .mix {
-						MixPlaylistView(session: session, player: player)
-					}
-				}
-				.environment(page)
-				// Every page starts with its own state, also if it's the same kind as the one before
-				.id(page.id)
-			} else {
-				Color.clear
-					.pageTitle("Driftglass")
+			switch page.view.viewType {
+			case .search:
+				SearchView(session: session, player: player)
+			
+			case .home:
+				HomeView(session: session, player: player)
+			case .feed:
+				FeedView(session: session, player: player)
+			case .library:
+				LibraryView()
+			
+			case .favoritePlaylists, .playlistFolder:
+				FavoritePlaylists(session: session, player: player)
+			case .favoriteAlbums:
+				FavoriteAlbums(session: session, player: player)
+			case .favoriteTracks:
+				FavoriteTracks(session: session, player: player)
+			case .favoriteVideos:
+				FavoriteVideos(session: session, player: player)
+			case .favoriteArtists:
+				FavoriteArtists(session: session, player: player)
+			
+			case .offlinePlaylists:
+				OfflinePlaylistsView(session: session, player: player)
+			case .offlineAlbums:
+				OfflineAlbumsView(session: session, player: player)
+			case .offlineTracks:
+				OfflineTracksView(session: session, player: player)
+			case .offlineVideos:
+				OfflineVideosView(session: session, player: player)
+			
+			case .artist:
+				ArtistView(session: session, player: player, view: page.view)
+			case .album:
+				AlbumView(session: session, player: player)
+			case .playlist:
+				PlaylistView(session: session, player: player)
+			case .mix:
+				MixPlaylistView(session: session, player: player)
 			}
 		}
+		.environment(page)
+		// Every page starts with its own state, also if it's the same kind as the one before
+		.id(page.id)
 	}
 }

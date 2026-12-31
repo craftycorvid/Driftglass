@@ -15,8 +15,10 @@ struct VideoGrid: View {
 	let session: Session
 	let player: Player
 	
+	@Environment(\.isCompact) private var isCompact
+	
 	var body: some View {
-		LazyVGrid(columns: .cards, alignment: .leading, spacing: 24) {
+		LazyVGrid(columns: .cards(isCompact: isCompact), alignment: .leading, spacing: 24) {
 			ForEach(videos) { video in
 				VideoGridItem(video: video, showArtist: showArtists, session: session, player: player)
 			}

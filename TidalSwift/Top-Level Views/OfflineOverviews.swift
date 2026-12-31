@@ -14,6 +14,7 @@ struct OfflinePlaylistsView: View {
 	let player: Player
 	
 	@Environment(ViewState.self) private var viewState
+	@Environment(PageState.self) private var page
 	@Environment(SortingState.self) private var sortingState
 	@Environment(Offline.self) private var offline
 	
@@ -21,12 +22,12 @@ struct OfflinePlaylistsView: View {
 		@Bindable var sortingState = sortingState
 		
 		PageScrollView {
-			if let playlists = viewState.stack.last?.playlists {
+			if let playlists = page.view.playlists {
 				PlaylistGrid(playlists: playlists.sortedPlaylists(by: sortingState.offlinePlaylistSorting).reversed(sortingState.offlinePlaylistReversed), session: session, player: player)
 				.padding(PAGEPADDING)
 			}
 		}
-		.pageTitle("Offline Playlists", subtitle: viewState.stack.last?.playlists.map { countText($0.count, "Playlist") } ?? "")
+		.pageTitle("Offline Playlists", subtitle: page.view.playlists.map { countText($0.count, "Playlist") } ?? "")
 		.toolbar {
 			ToolbarItem {
 				SortMenu(sorting: $sortingState.offlinePlaylistSorting, reversed: $sortingState.offlinePlaylistReversed, options: [
@@ -48,6 +49,7 @@ struct OfflineAlbumsView: View {
 	let player: Player
 	
 	@Environment(ViewState.self) private var viewState
+	@Environment(PageState.self) private var page
 	@Environment(SortingState.self) private var sortingState
 	@Environment(Offline.self) private var offline
 	
@@ -55,12 +57,12 @@ struct OfflineAlbumsView: View {
 		@Bindable var sortingState = sortingState
 		
 		PageScrollView {
-			if let albums = viewState.stack.last?.albums {
+			if let albums = page.view.albums {
 				AlbumGrid(albums: albums.sortedAlbums(by: sortingState.offlineAlbumSorting).reversed(sortingState.offlineAlbumReversed), showArtists: true, session: session, player: player)
 				.padding(PAGEPADDING)
 			}
 		}
-		.pageTitle("Offline Albums", subtitle: viewState.stack.last?.albums.map { countText($0.count, "Album") } ?? "")
+		.pageTitle("Offline Albums", subtitle: page.view.albums.map { countText($0.count, "Album") } ?? "")
 		.toolbar {
 			ToolbarItem {
 				SortMenu(sorting: $sortingState.offlineAlbumSorting, reversed: $sortingState.offlineAlbumReversed, options: [
@@ -83,6 +85,7 @@ struct OfflineTracksView: View {
 	let player: Player
 	
 	@Environment(ViewState.self) private var viewState
+	@Environment(PageState.self) private var page
 	@Environment(SortingState.self) private var sortingState
 	@Environment(Offline.self) private var offline
 	
@@ -90,7 +93,7 @@ struct OfflineTracksView: View {
 		@Bindable var sortingState = sortingState
 		
 		PageScrollView {
-			if let tracks = viewState.stack.last?.tracks {
+			if let tracks = page.view.tracks {
 				TrackList(tracks: tracks.sortedTracks(by: sortingState.offlineTrackSorting).reversed(sortingState.offlineTrackReversed),
 						  showCover: true, showAlbumTrackNumber: false,
 						  showArtist: true, showAlbum: true, playlist: nil,
@@ -98,7 +101,7 @@ struct OfflineTracksView: View {
 				.padding(.vertical, PAGEPADDING)
 			}
 		}
-		.pageTitle("Offline Tracks", subtitle: viewState.stack.last?.tracks.map { countText($0.count, "Track") } ?? "")
+		.pageTitle("Offline Tracks", subtitle: page.view.tracks.map { countText($0.count, "Track") } ?? "")
 		.toolbar {
 			ToolbarItem {
 				SortMenu(sorting: $sortingState.offlineTrackSorting, reversed: $sortingState.offlineTrackReversed, options: [
@@ -121,6 +124,7 @@ struct OfflineVideosView: View {
 	let player: Player
 	
 	@Environment(ViewState.self) private var viewState
+	@Environment(PageState.self) private var page
 	@Environment(SortingState.self) private var sortingState
 	@Environment(Offline.self) private var offline
 	
@@ -128,13 +132,13 @@ struct OfflineVideosView: View {
 		@Bindable var sortingState = sortingState
 		
 		PageScrollView {
-			if let videos = viewState.stack.last?.videos {
+			if let videos = page.view.videos {
 				VideoGrid(videos: videos.sortedVideos(by: sortingState.offlineVideoSorting).reversed(sortingState.offlineVideoReversed),
 						  showArtists: true, session: session, player: player)
 				.padding(PAGEPADDING)
 			}
 		}
-		.pageTitle("Offline Videos", subtitle: viewState.stack.last?.videos.map { countText($0.count, "Video") } ?? "")
+		.pageTitle("Offline Videos", subtitle: page.view.videos.map { countText($0.count, "Video") } ?? "")
 		.toolbar {
 			ToolbarItem {
 				SortMenu(sorting: $sortingState.offlineVideoSorting, reversed: $sortingState.offlineVideoReversed, options: [

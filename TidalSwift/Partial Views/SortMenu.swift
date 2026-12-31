@@ -23,6 +23,8 @@ struct SortMenu<Sorting: Hashable>: View {
 	@Binding var reversed: Bool
 	let options: [Option]
 	
+	@Environment(\.isCompact) private var isCompact
+	
 	var body: some View {
 		Menu {
 			Picker("Sort By", selection: $sorting) {
@@ -34,7 +36,8 @@ struct SortMenu<Sorting: Hashable>: View {
 			Divider()
 			Toggle("Reverse Order", isOn: $reversed)
 		} label: {
-			Label(currentTitle, systemImage: reversed ? "arrow.up" : "arrow.down")
+			// There's only space for the symbol on an iPhone, so it has to say what the button does
+			Label(currentTitle, systemImage: isCompact ? "arrow.up.arrow.down" : reversed ? "arrow.up" : "arrow.down")
 				.labelStyle(.titleAndIcon)
 		}
 		.accessibilityLabel("Sort By")

@@ -29,6 +29,8 @@
 				Helpers/AudioFormat.swift,
 				Helpers/Logger.swift,
 				Helpers/OptimisticSet.swift,
+				Helpers/PageStack.swift,
+				Helpers/PageState.swift,
 				Helpers/PlaybackInfo.swift,
 				Helpers/PlayerDependencies.swift,
 				Helpers/QueueInfo.swift,

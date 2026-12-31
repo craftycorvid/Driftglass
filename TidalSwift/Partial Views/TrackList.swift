@@ -115,7 +115,11 @@ private struct TrackRowMarker: View {
 	/// Nil if it can't be played. Accessibility needs an action of its own, as the button is hidden from it.
 	let play: (() -> Void)?
 	
-	private let coverSize: CGFloat = 36
+	@Environment(\.isCompact) private var isCompact
+	
+	private var coverSize: CGFloat {
+		isCompact ? 44 : 36
+	}
 	
 	var body: some View {
 		switch kind {
@@ -177,9 +181,56 @@ private struct TrackRowLayout<Title: View, Favorite: View, Menu: View>: View {
 	@ViewBuilder let menu: Menu
 	
 	@Environment(ViewState.self) private var viewState
+	@Environment(\.isCompact) private var isCompact
 	@State private var isHovered = false
 	
 	var body: some View {
+		if isCompact {
+			compactRow
+		} else {
+			row
+		}
+	}
+	
+	/// Has the artists below the title, and leaves the rest to the menu. A tap plays the item.
+	private var compactRow: some View {
+		HStack(spacing: 4) {
+			Button {
+				play?()
+			} label: {
+				HStack(spacing: 12) {
+					TrackRowMarker(kind: marker, isHovered: false, play: nil)
+						// Its double click would get the tap
+						.allowsHitTesting(false)
+					VStack(alignment: .leading, spacing: 2) {
+						title
+						if let artists {
+							Text(artists.formArtistString())
+								.font(.subheadline)
+								.foregroundStyle(.secondaryText)
+						}
+					}
+					Spacer(minLength: 0)
+					if isOffline {
+						Image(systemName: "arrow.down.circle.fill")
+							.secondaryIconColor()
+							.accessibilityLabel("Available Offline")
+					}
+				}
+				.frame(maxHeight: .infinity)
+				.contentShape(.rect)
+			}
+			.buttonStyle(.plain)
+			MoreMenu {
+				menu
+			}
+		}
+		.lineLimit(1)
+		.padding(.horizontal, TRACKROWPADDING)
+		.frame(height: 58)
+	}
+	
+	private var row: some View {
 		HStack(spacing: 10) {
 			// The other columns give way first if there's little space
 			HStack(spacing: 10) {

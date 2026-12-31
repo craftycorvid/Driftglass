@@ -9,7 +9,10 @@ import SwiftUI
 
 extension [GridItem] {
 	/// Columns for `GridCard`s, which share the available width
-	static let cards = [GridItem(.adaptive(minimum: 180), spacing: 20, alignment: .top)]
+	static func cards(isCompact: Bool) -> [GridItem] {
+		// Leaves space for two on any iPhone
+		[GridItem(.adaptive(minimum: isCompact ? 130 : 180), spacing: isCompact ? 16 : 20, alignment: .top)]
+	}
 }
 
 /// A cover with its title and details below, as wide as the space it's given

@@ -28,22 +28,30 @@ final class ViewState {
 	var homeFeed: HomeFeed = .forYou
 	/// Kept here instead of in the view, so it isn't saved with the history
 	var homeContents: [HomeFeed: HomeContent] = [:]
-	var stack: [TidalSwiftView] = [] {
-		didSet {
-			hasUnsavedChanges = true
-			if pages.count > stack.count {
-				pages.removeLast(pages.count - stack.count)
-			}
-			while pages.count < stack.count {
-				pages.append(PageState())
-			}
+	private var pageStack = PageStack() { didSet { hasUnsavedChanges = true } }
+	/// What the open pages show. With a tab bar, these are the ones of the selected tab.
+	var stack: [TidalSwiftView] {
+		get { pageStack.views }
+		set {
+			// A new content of a page can update the UI right away, which reads the page stack, so that can't be in the middle of a change
+			var changedStack = pageStack
+			changedStack.views = newValue
+			pageStack = changedStack
 		}
 	}
-	/// How the pages on the stack look, in the same order. A page has the same one for as long as it's on the stack.
-	@ObservationIgnored private(set) var pages: [PageState] = []
+	/// The open pages, in the same order as the stack
+	var pages: [PageState] {
+		pageStack.pages
+	}
+	/// The selected tab, or nil if there's a sidebar instead
+	var tab: AppTab? {
+		pageStack.tab
+	}
 	var history: [TidalSwiftView] = []
 	/// The details shown in front of the page
 	var infoSheet: InfoSheet?
+	/// Whether the large player is shown in front of the page, which only exists with a tab bar
+	var showsNowPlaying = false
 	@ObservationIgnored var maxHistoryItems: Int = 100
 	
 	@ObservationIgnored var refreshTask: Task<Void, Never>?
@@ -66,6 +74,7 @@ final class ViewState {
 	
 	func push(view: TidalSwiftView) {
 		refreshTask?.cancel()
+		showsNowPlaying = false
 		stack.append(view)
 		if view.viewType != .search {
 			addToHistory(view)
@@ -75,6 +84,7 @@ final class ViewState {
 	
 	/// Does nothing if the artist is shown already
 	func push(artist: Artist) {
+		showsNowPlaying = false
 		guard stack.last?.viewType != .artist || stack.last?.artist?.id != artist.id else { return }
 		let view = TidalSwiftView(viewType: .artist, artist: artist)
 		push(view: view)
@@ -82,6 +92,7 @@ final class ViewState {
 	
 	/// Does nothing if the album is shown already
 	func push(album: Album) {
+		showsNowPlaying = false
 		guard stack.last?.viewType != .album || stack.last?.album?.id != album.id else { return }
 		let view = TidalSwiftView(viewType: .album, album: album)
 		push(view: view)
@@ -134,6 +145,50 @@ final class ViewState {
 		stack.removeAll()
 	}
 	
+	// MARK: Tabs
+	
+	func pages(in tab: AppTab) -> [PageState] {
+		pageStack.pages(in: tab)
+	}
+	
+	func select(_ tab: AppTab) {
+		guard tab != self.tab else { return }
+		refreshTask?.cancel()
+		pageStack.select(tab)
+		refreshCurrentView()
+	}
+	
+	/// Goes back until this many pages are left in the selected tab
+	func pop(toCount count: Int) {
+		guard count > 0, count < stack.count else { return }
+		stack.removeLast(stack.count - count)
+		refreshCurrentView()
+	}
+	
+	func useTabs() {
+		pageStack.useTabs()
+		refreshCurrentView()
+	}
+	
+	func useSidebar() {
+		showsNowPlaying = false
+		pageStack.useSidebar()
+		refreshCurrentView()
+	}
+	
+	/// Opens the pages of the last launch
+	func restore(_ stack: [TidalSwiftView]) {
+		self.stack = stack
+		// The app can have had the other layout then
+		if tab == nil {
+			pageStack.useSidebar()
+		} else {
+			pageStack.useTabs()
+		}
+	}
+	
+	// MARK: History
+	
 	func addToHistory(_ view: TidalSwiftView) {
 		history.addToHistory(view, maxItems: maxHistoryItems)
 	}
@@ -148,7 +203,8 @@ final class ViewState {
 	func clearEverything() {
 		searchTerm = ""
 		infoSheet = nil
-		clearStack()
+		showsNowPlaying = false
+		pageStack.removeAll()
 		clearHistory()
 	}
 }

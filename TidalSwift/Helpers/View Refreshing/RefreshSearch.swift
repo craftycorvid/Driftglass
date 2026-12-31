@@ -14,6 +14,12 @@ extension ViewState {
 		guard var view = stack.last else {
 			return
 		}
+		guard !searchTerm.isEmpty else {
+			view.searchResponse = nil
+			view.loadingState = .successful
+			replaceCurrentView(with: view)
+			return
+		}
 		
 		view.searchResponse = cache.searchResponses[searchTerm]
 		view.loadingState = .loading

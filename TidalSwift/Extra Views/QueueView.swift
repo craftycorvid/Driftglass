@@ -162,10 +162,12 @@ private struct QueueTrackActions: ViewModifier {
 	let session: Session
 	let player: Player
 	
+	@Environment(\.isCompact) private var isCompact
+	
 	func body(content: Content) -> some View {
 		content
 			.contentShape(.rect)
-			.onTapGesture(count: 2) {
+			.onTapGesture(count: isCompact ? 1 : 2) {
 				player.play(atIndex: index)
 			}
 			.accessibilityAction {
