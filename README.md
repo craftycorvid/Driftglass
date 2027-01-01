@@ -61,7 +61,7 @@ Tidal's own home page with your shortcuts, mixes and recommendations, as well as
 
 ![Home](README.assets/Home.png)
 
-What you play in Driftglass for at least 30 seconds is reported to Tidal, like in the official apps. It shows up in Recently played on all your devices and counts for your recommendations, also when you listened offline. If you don't want that, turn off Account › Report Plays to Tidal.
+What you play in Driftglass for at least 30 seconds is reported to Tidal, like in the official apps. It shows up in Recently played on all your devices and counts for your recommendations, also when you listened offline. If you don't want that, turn off Report Plays to Tidal in the settings, under Account.
 
 ### Feed
 

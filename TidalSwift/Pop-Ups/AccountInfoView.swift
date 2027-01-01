@@ -27,6 +27,8 @@ struct AccountInfoView: View {
 							.accessibilityHidden(true)
 					}
 					InfoSheetTitle(title: user.username)
+						.lineLimit(1)
+						.minimumScaleFactor(0.5)
 				}
 				section("User") {
 					InfoField("ID", String(user.id))

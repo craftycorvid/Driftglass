@@ -127,11 +127,19 @@ private struct TabPages: View {
 		NavigationStack(path: path) {
 			Group {
 				if let page = viewState.pages(in: tab).first {
-					if tab == .search {
+					switch tab {
+					case .home, .library:
+						view(of: page)
+							.toolbar {
+								ToolbarItem {
+									SettingsButton()
+								}
+							}
+					case .feed:
+						view(of: page)
+					case .search:
 						view(of: page)
 							.modifier(SearchBar())
-					} else {
-						view(of: page)
 					}
 				}
 			}

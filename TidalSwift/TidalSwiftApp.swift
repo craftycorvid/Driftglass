@@ -55,26 +55,24 @@ struct TidalSwiftApp: App {
 					#endif
 				}
 			}
-			.alert("Log Out?", isPresented: $appModel.confirmsLogout) {
-				Button("Log Out", role: .destructive) {
-					appModel.logout()
-				}
-				Button("Cancel", role: .cancel) {}
-			} message: {
-				Text("This removes your logins, all offline content and Driftglass's settings from this Mac.")
+			.logoutConfirmation(isPresented: $appModel.confirmsLogout) {
+				appModel.logout()
 			}
-			.alert("Remove All Offline Content?", isPresented: $appModel.confirmsOfflineRemoval) {
-				Button("Remove", role: .destructive) {
-					appModel.removeAllOfflineContent()
-				}
-				Button("Cancel", role: .cancel) {}
-			} message: {
-				Text("This deletes all offline tracks, albums, playlists and videos from this Mac and stops keeping the tracks in your collection offline.")
+			.offlineRemovalConfirmation(isPresented: $appModel.confirmsOfflineRemoval) {
+				appModel.removeAllOfflineContent()
 			}
 		}
 		.commands {
 			TidalSwiftCommands(appModel: appModel)
 		}
+		
+		#if os(macOS)
+		Settings {
+			SettingsTabs()
+				.environment(appModel)
+				.environment(appModel.offline)
+		}
+		#endif
 	}
 }
 
@@ -132,6 +130,7 @@ final class TidalSwiftAppModel {
 	#if canImport(AppKit)
 	private var viewHistoryViewController: NSWindowController?
 	private var playbackHistoryViewController: NSWindowController?
+	@ObservationIgnored weak var settingsWindow: NSWindow?
 	#endif
 	
 	/// The panel next to the page, if open
@@ -157,7 +156,7 @@ final class TidalSwiftAppModel {
 	/// Set by the main window, which shows the errors of the menu items
 	@ObservationIgnored var handleError = EnvironmentValues().handleError
 	
-	// The offline settings are stored with AppStorage, which isn't observable, so the menus read these copies
+	// The offline settings are stored with AppStorage, which isn't observable, so the menus and settings read these copies
 	private(set) var offlineAudioQuality: AudioQuality
 	private(set) var offlinePreferDolbyAtmos: Bool
 	
@@ -297,9 +296,10 @@ final class TidalSwiftAppModel {
 	private func quitIfLastWindow(closing closingWindow: NSWindow?) {
 		guard !isTerminating else { return }
 		// The closing window still counts as visible while the notification is
-		// being delivered, so ignore it and look for any other visible one
-		let hasOtherVisibleWindow = NSApp.windows.contains { $0.isVisible && $0 !== closingWindow }
-		if !hasOtherVisibleWindow {
+		// being delivered, so ignore it and look for any other open one.
+		// One in the Dock doesn't count as visible.
+		let hasOtherOpenWindow = NSApp.windows.contains { ($0.isVisible || $0.isMiniaturized) && $0 !== closingWindow }
+		if !hasOtherOpenWindow {
 			quit()
 		}
 	}
@@ -331,6 +331,7 @@ final class TidalSwiftAppModel {
 	private func closeAllSecondaryWindows() {
 		viewHistoryViewController?.close()
 		playbackHistoryViewController?.close()
+		settingsWindow?.close()
 	}
 	
 	func showPlaybackHistoryWindow() {
@@ -763,19 +764,6 @@ private struct TidalSwiftCommands: Commands {
 	@FocusedValue(\.searchField) private var searchField
 	@AppStorage(TidalSwiftAppModel.checksForUpdatesAutomaticallyKey) private var checksForUpdatesAutomatically = true
 	
-	/// Only the Hi-Res login gets Max and the Low qualities, so without it they stay visible, but disabled
-	@ViewBuilder
-	private var audioQualityOptions: some View {
-		let hasHiResLogin = appModel.loginInfo.loginKinds.contains(.pkce)
-		Text("Low (96 kbps)").tag(AudioQuality.low)
-			.disabled(!hasHiResLogin)
-		Text("Low (320 kbps)").tag(AudioQuality.medium)
-			.disabled(!hasHiResLogin)
-		Text("High (Lossless)").tag(AudioQuality.high)
-		Text("Max (Hi-Res Lossless)").tag(AudioQuality.max)
-			.disabled(!hasHiResLogin)
-	}
-	
 	var body: some Commands {
 		#if canImport(AppKit)
 		CommandGroup(after: .appInfo) {
@@ -912,7 +900,7 @@ private struct TidalSwiftCommands: Commands {
 					get: { appModel.player.nextAudioQuality },
 					set: { appModel.setAudioQuality($0) }
 				)) {
-					audioQualityOptions
+					AudioQualityOptions(loginKinds: appModel.loginInfo.loginKinds)
 				}
 				.pickerStyle(.inline)
 				.labelsHidden()
@@ -930,7 +918,7 @@ private struct TidalSwiftCommands: Commands {
 					get: { appModel.offlineAudioQuality },
 					set: { appModel.setOfflineAudioQuality($0) }
 				)) {
-					audioQualityOptions
+					AudioQualityOptions(loginKinds: appModel.loginInfo.loginKinds)
 				}
 				.pickerStyle(.inline)
 				.labelsHidden()

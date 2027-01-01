@@ -25,8 +25,8 @@ extension ViewState {
 			home()
 		case .feed:
 			feed()
-		case .library:
-			// It's only a list of other pages
+		case .library, .settings:
+			// They have nothing to load
 			stack[stack.count - 1].loadingState = .successful
 		
 		case .favoriteArtists:

@@ -134,7 +134,7 @@ struct LoginView: View {
 			}
 			.fixedSize(horizontal: false, vertical: true)
 			
-			Text("After logging in, you can add the other login under Account in the menu bar, to get both Hi-Res and Dolby Atmos.")
+			Text("After logging in, you can add the other login in the settings, to get both Hi-Res and Dolby Atmos.")
 				.font(.callout)
 				.foregroundStyle(.secondaryText)
 				.fixedSize(horizontal: false, vertical: true)

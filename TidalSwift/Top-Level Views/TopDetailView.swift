@@ -112,6 +112,13 @@ private struct SidebarView: View {
 		}
 		.listStyle(.sidebar)
 		.labelStyle(SidebarLabelStyle())
+		#if !os(macOS)
+		.toolbar {
+			ToolbarItem {
+				SettingsButton()
+			}
+		}
+		#endif
 	}
 }
 
@@ -431,6 +438,8 @@ struct PageView: View {
 				FeedView(session: session, player: player)
 			case .library:
 				LibraryView()
+			case .settings:
+				SettingsView()
 			
 			case .favoritePlaylists, .playlistFolder:
 				FavoritePlaylists(session: session, player: player)

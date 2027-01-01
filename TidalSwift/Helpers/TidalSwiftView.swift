@@ -22,6 +22,8 @@ nonisolated enum ViewType: String, Codable {
 	case feed = "Feed"
 	/// The list of the pages below, which only exists with a tab bar
 	case library = "Library"
+	/// Only without a settings window
+	case settings = "Settings"
 	
 	case favoriteArtists = "Favorite Artists"
 	case favoriteAlbums = "Favorite Albums"

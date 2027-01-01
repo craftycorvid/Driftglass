@@ -76,7 +76,7 @@ final class ViewState {
 		refreshTask?.cancel()
 		showsNowPlaying = false
 		stack.append(view)
-		if view.viewType != .search {
+		if view.viewType != .search && view.viewType != .settings {
 			addToHistory(view)
 		}
 		refreshCurrentView()
