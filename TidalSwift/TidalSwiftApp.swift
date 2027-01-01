@@ -728,6 +728,13 @@ final class TidalSwiftAppModel {
 		if let domain = Bundle.main.bundleIdentifier {
 			UserDefaults.standard.removePersistentDomain(forName: domain)
 		}
+		// Otherwise the old ones would stay until the next launch, and be saved again
+		player.setAudioQuality(to: .high)
+		player.setPreferDolbyAtmos(to: false)
+		setOfflineAudioQuality(.high)
+		if offline.preferDolbyAtmos {
+			toggleOfflinePreferDolbyAtmos()
+		}
 		ViewCache.removeFile()
 		viewState.clearEverything()
 		loginInfo.loginKinds = []
