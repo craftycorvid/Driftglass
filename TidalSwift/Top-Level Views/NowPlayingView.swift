@@ -13,6 +13,8 @@ import TidalSwiftLib
 struct MiniPlayer: View {
 	let session: Session
 	let player: Player
+	/// Leaves out the button for the next track, so there's space for the title
+	var isNarrow = false
 	
 	@Environment(ViewState.self) private var viewState
 	@Environment(PlaybackInfo.self) private var playbackInfo
@@ -49,8 +51,10 @@ struct MiniPlayer: View {
 				Button(playbackInfo.playing ? "Pause" : "Play", systemImage: playbackInfo.playing ? "pause.fill" : "play.fill") {
 					player.togglePlay()
 				}
-				Button("Next", systemImage: "forward.fill") {
-					player.next()
+				if !isNarrow {
+					Button("Next", systemImage: "forward.fill") {
+						player.next()
+					}
 				}
 			}
 			.font(.title3)

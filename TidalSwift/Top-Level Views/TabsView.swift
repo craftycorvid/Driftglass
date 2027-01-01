@@ -22,8 +22,9 @@ struct TabsView: View {
 		Group {
 			if #available(iOS 26.0, *) {
 				tabView
+					.tabBarMinimizeBehavior(.onScrollDown)
 					.tabViewBottomAccessory {
-						MiniPlayer(session: session, player: player)
+						MiniPlayerAccessory(session: session, player: player)
 					}
 			} else {
 				tabView
@@ -74,6 +75,21 @@ struct TabsView: View {
 	
 	private func pages(of tab: AppTab) -> some View {
 		TabPages(tab: tab, session: session, player: player)
+	}
+}
+
+/// The small player at the tab bar, which has less space for it while it's minimized
+@available(iOS 26.0, *)
+private struct MiniPlayerAccessory: View {
+	let session: Session
+	let player: Player
+	
+	@Environment(\.tabViewBottomAccessoryPlacement) private var placement
+	@Environment(\.verticalSizeClass) private var verticalSizeClass
+	
+	var body: some View {
+		// In landscape, there's enough space for everything between the tab and the search button
+		MiniPlayer(session: session, player: player, isNarrow: placement == .inline && verticalSizeClass != .compact)
 	}
 }
 
